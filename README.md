@@ -10,7 +10,7 @@ A salary-cap pool for the 12-team College Football Playoff. It's a static site f
 ## Updating data (all in `data/`)
 | File | What to change |
 |---|---|
-| `config.json` | entry fee, payout splits, lock time, `lastUpdated` |
+| `config.json` | entry fee, lock time, `lastUpdated`; `payouts` per place: `{ "rest": true }` (the rest of the pot), `{ "amount": 20 }` (fixed $), or `{ "pct": 0.3 }` |
 | `teams.json` | `price` / `titleProb` per team. `oddsSource: "ESTIMATE"` shows an "est" tag on the market page |
 | `entries.json` | `{ "name": "Pat", "teams": ["uga", "tex"], "tiebreaker": 51, "paid": true }` |
 | `games.json` | Per game: `favorite` (team id) + `spread` (positive number, or `0` for a pick'em), and `scores` like `{ "tex": 31, "bsu": 17 }` |

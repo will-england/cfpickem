@@ -46,8 +46,8 @@
 
   function viewStandings() {
     const { config, st, entries } = D;
-    const pay = (config.payouts || []).map((p, i) =>
-      `${ordinal(i + 1)} ${money(p * st.pot)}`).join(' · ');
+    const pay = Scoring.placeAmounts(config.payouts, st.pot).map((amt, i) =>
+      `${ordinal(i + 1)} ${money(amt)}`).join(' · ');
     const played = st.resolved.filter(g => g.complete).length;
 
     let html = `<h1>${esc(config.title)} ${esc(config.season)}</h1>
@@ -242,6 +242,19 @@
     return html + '</div>';
   }
 
+  /** "1st place wins the rest of the pot ($120). 2nd place gets $20 back (their entry)." */
+  function payoutRulesText(c) {
+    const pot = (c.entryFee || 0) * D.entries.length;
+    const amounts = Scoring.placeAmounts(c.payouts, pot);
+    return (c.payouts || []).map((p, i) => {
+      const place = `${ordinal(i + 1)} place`;
+      if (typeof p === 'number') p = { pct: p };
+      if (p.rest) return `${place} wins the rest of the pot (${money(amounts[i])} with ${D.entries.length} players).`;
+      if (p.amount != null) return `${place} gets ${money(p.amount)}${p.amount === c.entryFee ? ' back (their entry)' : ''}.`;
+      return `${place} gets ${pct(p.pct)} of the pot (${money(amounts[i])}).`;
+    }).join(' ');
+  }
+
   function viewRules() {
     const c = D.config;
     const rp = c.roundPoints;
@@ -257,7 +270,7 @@
           </tbody></table></div>
           An <strong>underdog win</strong> means the team was the underdog on the spread locked before kickoff and won outright. It earns +${pct(c.underdogBonusPct)}. Seeds 1–4 have byes, so they can't score in the first round.</li>
         <li><strong>Tiebreaker:</strong> with your roster, guess the total points in the title game. Closest wins.</li>
-        <li><strong>Money:</strong> ${money(c.entryFee)} entry. The pot pays ${(c.payouts || []).map((p, i) => `${ordinal(i + 1)} ${pct(p)}`).join(', ')}. If players are still tied after the tiebreaker, they split the prize money.${c.lastPlaceLabel ? ` Last place: ${esc(c.lastPlaceLabel)}.` : ''}</li>
+        <li><strong>Money:</strong> ${money(c.entryFee)} entry. ${payoutRulesText(c)} If players are still tied after the tiebreaker, they split the prize money.${c.lastPlaceLabel ? ` Last place: ${esc(c.lastPlaceLabel)}.` : ''}</li>
       </ol>
       <h2>Pricing</h2>
       <p class="muted">${esc(c.pricing || '')} The minimum price is $4, so long shots stay cheap but aren't free.</p>
