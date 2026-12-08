@@ -1,0 +1,29 @@
+# CFPickem
+
+A salary-cap pool for the 12-team College Football Playoff. It's a static site for GitHub Pages, with no build step and no logins.
+
+## The game
+- Each player has $100 to buy any set of the 12 teams. Prices come from the title odds.
+- Owned teams score when they win: first round 2, QF 4, SF 6, title 10. An underdog win on the locked spread adds 50%.
+- Rosters lock at the first kickoff. Tiebreaker: closest guess at the title game's total points.
+
+## Updating data (all in `data/`)
+| File | What to change |
+|---|---|
+| `config.json` | entry fee, payout splits, lock time, `lastUpdated` |
+| `teams.json` | `price` / `titleProb` per team. `oddsSource: "ESTIMATE"` shows an "est" tag on the market page |
+| `entries.json` | `{ "name": "Pat", "teams": ["uga", "tex"], "tiebreaker": 51, "paid": true }` |
+| `games.json` | Per game: `favorite` (team id) + `spread` (positive number, or `0` for a pick'em), and `scores` like `{ "tex": 31, "bsu": 17 }` |
+
+Teams in later-round games fill in automatically from `{"winnerOf": "..."}`, so you only enter scores and lines. Keep the game order: the order follows the bracket path, and feeder games come first.
+
+If data is invalid (over the cap, unknown team id, tied score, favorite not in the game), the site shows a red banner listing the problems.
+
+## Testing
+```
+node test/scoring.test.js
+```
+To preview locally, serve the folder with any static server (for example `npx serve`). The site can't load its data from `file://`.
+
+## Deploying
+Push to GitHub, then go to **Settings → Pages → Deploy from branch → `main` / root**.

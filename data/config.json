@@ -1,0 +1,13 @@
+{
+  "title": "CFPickem",
+  "season": "2026–27",
+  "salaryCap": 100,
+  "entryFee": 20,
+  "payouts": [0.7, 0.3],
+  "lastPlaceLabel": "Buys the first round next year",
+  "roundPoints": { "R1": 2, "QF": 4, "SF": 6, "F": 10 },
+  "underdogBonusPct": 0.5,
+  "lockTime": "2026-12-18T20:00:00-05:00",
+  "pricing": "Price = max($4, round(150 × de-vigged title probability)), set from title odds at lock.",
+  "lastUpdated": "2026-12-08"
+}

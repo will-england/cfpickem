@@ -1,0 +1,14 @@
+[
+  {"id":"uga","name":"Georgia","seed":1,"titleProb":0.4051,"price":61,"color":"#BA0C2F","oddsSource":"Sportsbook +118"},
+  {"id":"utah","name":"Utah","seed":2,"titleProb":0.0465,"price":7,"color":"#CC0000","oddsSource":"Sportsbook 18-1"},
+  {"id":"nd","name":"Notre Dame","seed":3,"titleProb":0.203,"price":30,"color":"#0C2340","oddsSource":"Sportsbook +335"},
+  {"id":"wake","name":"Wake Forest","seed":4,"titleProb":0.0642,"price":10,"color":"#9E7E38","oddsSource":"Sportsbook +1275"},
+  {"id":"tex","name":"Texas","seed":5,"titleProb":0.0706,"price":11,"color":"#BF5700","oddsSource":"Sportsbook +1150"},
+  {"id":"tenn","name":"Tennessee","seed":6,"titleProb":0.0411,"price":6,"color":"#FF8200","oddsSource":"Sportsbook +2050"},
+  {"id":"mia","name":"Miami","seed":7,"titleProb":0.0833,"price":12,"color":"#005030","oddsSource":"Sportsbook +960"},
+  {"id":"byu","name":"BYU","seed":8,"titleProb":0.015,"price":4,"color":"#002E5D","oddsSource":"Sportsbook 58-1"},
+  {"id":"ind","name":"Indiana","seed":9,"titleProb":0.0327,"price":5,"color":"#990000","oddsSource":"Sportsbook 26-1"},
+  {"id":"ttu","name":"Texas Tech","seed":10,"titleProb":0.0161,"price":4,"color":"#CC0000","oddsSource":"Sportsbook 54-1"},
+  {"id":"iowa","name":"Iowa","seed":11,"titleProb":0.0215,"price":4,"color":"#FFCD00","oddsSource":"Sportsbook 40-1"},
+  {"id":"bsu","name":"Boise State","seed":12,"titleProb":0.001,"price":4,"color":"#0033A0","oddsSource":"Sportsbook 900-1"}
+]

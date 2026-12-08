@@ -1,0 +1,13 @@
+[
+  {"id":"R1-A","round":"R1","label":"First Round","kickoff":"2026-12-19T20:30:00Z","venue":"DKR-Texas Memorial Stadium","teams":["bsu","tex"],"tv":"TNT","favorite":"tex","spread":20.5,"scores":null},
+  {"id":"R1-B","round":"R1","label":"First Round","kickoff":"2026-12-19T01:00:00Z","venue":"LaVell Edwards Stadium","teams":["ind","byu"],"tv":"ESPN","favorite":"byu","spread":1.5,"scores":null},
+  {"id":"R1-C","round":"R1","label":"First Round","kickoff":"2026-12-19T17:00:00Z","venue":"Neyland Stadium","teams":["iowa","tenn"],"tv":"ABC/ESPN","favorite":"tenn","spread":3.5,"scores":null},
+  {"id":"R1-D","round":"R1","label":"First Round","kickoff":"2026-12-20T00:30:00Z","venue":"Hard Rock Stadium","teams":["ttu","mia"],"tv":"TNT","favorite":"mia","spread":6.5,"scores":null},
+  {"id":"QF-4","round":"QF","label":"Quarterfinal · Rose Bowl","kickoff":"2027-01-02T01:00:00Z","venue":"Rose Bowl","teams":[{"winnerOf":"R1-A"},"wake"],"tv":"ESPN","favorite":null,"spread":null,"scores":null},
+  {"id":"QF-1","round":"QF","label":"Quarterfinal · Peach Bowl","kickoff":"2027-01-01T21:00:00Z","venue":"Mercedes-Benz Stadium","teams":[{"winnerOf":"R1-B"},"uga"],"tv":"ABC/ESPN","favorite":null,"spread":null,"scores":null},
+  {"id":"QF-3","round":"QF","label":"Quarterfinal · Cotton Bowl","kickoff":"2027-01-01T17:00:00Z","venue":"AT&T Stadium","teams":[{"winnerOf":"R1-C"},"nd"],"tv":"TNT","favorite":null,"spread":null,"scores":null},
+  {"id":"QF-2","round":"QF","label":"Quarterfinal · Fiesta Bowl","kickoff":"2026-12-31T00:30:00Z","venue":"State Farm Stadium","teams":[{"winnerOf":"R1-D"},"utah"],"tv":"TNT","favorite":null,"spread":null,"scores":null},
+  {"id":"SF-1","round":"SF","label":"Semifinal · Orange Bowl","kickoff":"2027-01-15T00:30:00Z","venue":"Hard Rock Stadium","teams":[{"winnerOf":"QF-4"},{"winnerOf":"QF-1"}],"tv":"TNT","favorite":null,"spread":null,"scores":null},
+  {"id":"SF-2","round":"SF","label":"Semifinal · Sugar Bowl","kickoff":"2027-01-16T00:30:00Z","venue":"Caesars Superdome","teams":[{"winnerOf":"QF-3"},{"winnerOf":"QF-2"}],"tv":"ABC/ESPN","favorite":null,"spread":null,"scores":null},
+  {"id":"F","round":"F","label":"National Championship","kickoff":"2027-01-26T00:30:00Z","venue":"Allegiant Stadium","teams":[{"winnerOf":"SF-1"},{"winnerOf":"SF-2"}],"tv":"ABC/ESPN","favorite":null,"spread":null,"scores":null}
+]
