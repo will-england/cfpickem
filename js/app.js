@@ -279,6 +279,149 @@
 
   // ---------- Router ----------
 
+  // ---------- Roster builder ("spend your $100") ----------
+  // Lives only on the player's phone (localStorage). Nothing is submitted; they copy/share the text to the commissioner.
+
+  const BUILD_KEY = 'cfpickem.build.' + (location.pathname || '/');
+  let build = null;      // { teams: [ids], name, tiebreaker, sort }
+
+  function loadBuild() {
+    if (build) return build;
+    try { build = JSON.parse(localStorage.getItem(BUILD_KEY)) || {}; } catch { build = {}; }
+    build.teams = (build.teams || []).filter(id => D.teamById[id]);
+    build.sort = build.sort || 'price';
+    return build;
+  }
+  function saveBuild() {
+    try { localStorage.setItem(BUILD_KEY, JSON.stringify(build)); } catch { /* private mode: fine */ }
+  }
+  const buildSpent = () => build.teams.reduce((s, id) => s + D.teamById[id].price, 0);
+
+  function buildMessage() {
+    const cap = D.config.salaryCap;
+    const teams = build.teams.slice().sort((a, b) => D.teamById[b].price - D.teamById[a].price)
+      .map(id => `${D.teamById[id].name} (${money(D.teamById[id].price)})`);
+    return [
+      `${D.config.title} roster${build.name ? ' — ' + build.name.trim() : ''}`,
+      `Teams: ${teams.join(', ') || 'none'}`,
+      `Total: ${money(buildSpent())} of ${money(cap)}`,
+      `Tiebreaker (title game total points): ${build.tiebreaker || '?'}`,
+    ].join('\n');
+  }
+
+  function viewBuild() {
+    loadBuild();
+    const cap = D.config.salaryCap;
+    const spent = buildSpent();
+    const left = cap - spent;
+    const chance = build.teams.reduce((s, id) => s + (D.teamById[id].titleProb || 0), 0);
+    const sorted = D.teams.slice().sort(build.sort === 'seed'
+      ? (a, b) => a.seed - b.seed
+      : (a, b) => b.price - a.price || a.seed - b.seed);
+
+    const rows = sorted.map(t => {
+      const on = build.teams.includes(t.id);
+      const cant = !on && t.price > left;
+      const bye = t.seed <= 4;
+      return `<button type="button" class="pick ${on ? 'on' : ''} ${cant ? 'cant' : ''}" data-pick="${t.id}"
+          aria-pressed="${on}" ${cant ? 'aria-disabled="true"' : ''} style="--c:${esc(t.color)}">
+        <span class="check" aria-hidden="true">${on ? '✓' : ''}</span>
+        <span class="who">
+          <span class="nm"><span class="seed">${t.seed}</span>${esc(t.name)}</span>
+          <span class="sub">${pct(t.titleProb)} title odds${bye ? ' · bye' : ''}${cant ? ` · need ${money(t.price - left)} more` : ''}</span>
+        </span>
+        <span class="price">${money(t.price)}</span>
+      </button>`;
+    }).join('');
+
+    return `<h1>Build your roster</h1>
+      ${locked() ? '<p class="lockmsg">Rosters are locked. You can still play around here, but picks are final.</p>' : ''}
+      <p class="muted build-intro">Tap teams to spend your ${money(cap)}. Every win by a team you own scores points (<a href="#/rules">rules</a>). When you're happy with it, copy your picks and text them to the commissioner.</p>
+
+      <div class="build-stats">
+        <div><span class="k">Teams</span><span class="v">${build.teams.length}</span></div>
+        <div><span class="k">Title chances covered</span><span class="v">${pct(chance)}</span></div>
+      </div>
+
+      <div class="seg" role="group" aria-label="Sort teams">
+        <button type="button" data-bsort="price" class="${build.sort === 'price' ? 'active' : ''}">By price</button>
+        <button type="button" data-bsort="seed" class="${build.sort === 'seed' ? 'active' : ''}">By seed</button>
+      </div>
+
+      <div class="picks">${rows}</div>
+
+      <h2>Send it in</h2>
+      <div class="build-form">
+        <label>Your name<input id="b-name" type="text" autocomplete="nickname" maxlength="30" value="${esc(build.name || '')}" placeholder="e.g. Trey"></label>
+        <label>Tiebreaker: total points in the title game<input id="b-tb" type="number" inputmode="numeric" min="0" max="200" value="${esc(build.tiebreaker || '')}" placeholder="e.g. 51"></label>
+        <pre id="b-msg" class="msg">${esc(buildMessage())}</pre>
+        <div class="build-actions">
+          <button type="button" id="b-copy" class="btn primary" ${build.teams.length ? '' : 'disabled'}>Copy picks</button>
+          ${navigator.share ? `<button type="button" id="b-share" class="btn" ${build.teams.length ? '' : 'disabled'}>Share…</button>` : ''}
+          <button type="button" id="b-clear" class="btn ghost" ${build.teams.length ? '' : 'disabled'}>Start over</button>
+        </div>
+        <p id="b-status" class="muted" role="status"></p>
+      </div>
+
+      <div class="budget-bar" aria-live="polite">
+        <div class="budget-row">
+          <span><strong class="${left < 0 ? 'over' : ''}">${money(left)}</strong> left</span>
+          <span class="muted">${money(spent)} of ${money(cap)} spent</span>
+        </div>
+        <div class="meter"><div style="width:${Math.min(100, spent / cap * 100)}%"></div></div>
+      </div>`;
+  }
+
+  function rerenderBuild() {
+    const y = window.scrollY;
+    $app.innerHTML = viewBuild();
+    window.scrollTo(0, y);
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back below */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  $app.addEventListener('click', async e => {
+    if (!build || !location.hash.startsWith('#/build')) return;
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      const id = pick.dataset.pick;
+      const i = build.teams.indexOf(id);
+      if (i >= 0) build.teams.splice(i, 1);
+      else if (D.teamById[id].price <= D.config.salaryCap - buildSpent()) build.teams.push(id);
+      else return;   // can't afford it
+      saveBuild(); rerenderBuild();
+      return;
+    }
+    const sort = e.target.closest('[data-bsort]');
+    if (sort) { build.sort = sort.dataset.bsort; saveBuild(); rerenderBuild(); return; }
+    const status = document.getElementById('b-status');
+    if (e.target.closest('#b-copy')) {
+      status.textContent = (await copyText(buildMessage())) ? 'Copied! Paste it in a text to the commissioner.' : 'Couldn’t copy. Press and hold the text above to copy it.';
+    } else if (e.target.closest('#b-share')) {
+      try { await navigator.share({ text: buildMessage() }); } catch { /* user cancelled */ }
+    } else if (e.target.closest('#b-clear')) {
+      build.teams = []; saveBuild(); rerenderBuild();
+    }
+  });
+  $app.addEventListener('input', e => {
+    if (!build || !location.hash.startsWith('#/build')) return;
+    if (e.target.id === 'b-name') build.name = e.target.value;
+    else if (e.target.id === 'b-tb') build.tiebreaker = e.target.value;
+    else return;
+    saveBuild();
+    const msg = document.getElementById('b-msg');
+    if (msg) msg.textContent = buildMessage();
+  });
+
   function render() {
     const parts = location.hash.replace(/^#\/?/, '').split('/');
     const route = parts[0] || '';
@@ -288,6 +431,7 @@
       case 'bracket': html = viewBracket(); break;
       case 'market': html = viewMarket(); break;
       case 'rules': html = viewRules(); break;
+      case 'build': html = viewBuild(); break;
       case 'player': html = viewPlayer(decodeURIComponent(parts.slice(1).join('/'))); break;
       default: html = viewStandings();
     }
