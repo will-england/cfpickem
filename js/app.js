@@ -71,7 +71,7 @@
       <th class="num hide-sm">Teams alive</th><th class="num">Payout</th></tr></thead><tbody>`;
     for (const r of st.rows) {
       const out = anyPlayed && r.bestRank > 1;
-      html += `<tr class="${r.rank === 1 ? 'leader' : ''}">
+      html += `<tr class="${r.rank === 1 && anyPlayed ? 'leader' : ''}">
         <td class="rank">${r.rank}</td>
         <td class="player"><a href="${playerHref(r.name)}">${esc(r.name)}</a><span class="tags">
           ${out ? ' <span class="pill out" title="No remaining outcome gets them to 1st">can’t win</span>' : ''}

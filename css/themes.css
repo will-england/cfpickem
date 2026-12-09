@@ -1,0 +1,326 @@
+/* CFPickem themes. Set data-theme on <html> in index.html for everyone, or preview with ?theme=<name>.
+   Each theme overrides the variables in style.css, plus a few touches of its own. */
+
+/* Keep each team's color stripe on builder rows whatever a theme does to card borders. */
+html[data-theme] .pick { border-left-color: var(--c, var(--line)); }
+
+/* ============ 1. BROADCAST: TV sports graphics package ============ */
+html[data-theme="broadcast"] {
+  --bg: #060a14;
+  --panel: #0c1324;
+  --panel-2: #131d36;
+  --line: #1f2c4d;
+  --text: #ffffff;
+  --muted: #8592b0;
+  --accent: #1f8bff;
+  --good: #2fe08a;
+  --bad: #ff4d5e;
+  --header-bg: rgba(6, 10, 20, .94);
+  --bar-bg: rgba(6, 10, 20, .97);
+  --on-accent: #ffffff;
+  --accent-soft: rgba(31, 139, 255, .14);
+  --bad-soft: rgba(255, 77, 94, .14);
+  --issues-bg: #2a0e17;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --radius: 4px;
+  --pill-radius: 3px;
+}
+html[data-theme="broadcast"] body {
+  background: radial-gradient(1200px 500px at 50% -200px, #12244a 0%, transparent 70%), var(--bg);
+  background-attachment: fixed;
+}
+html[data-theme="broadcast"] :is(h1, h2, .brand, .round h2) { font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+html[data-theme="broadcast"] h1 { font-size: 32px; display: flex; align-items: center; gap: 10px; }
+html[data-theme="broadcast"] h1::before { content: ""; width: 6px; height: 26px; background: var(--accent); transform: skewX(-14deg); }
+html[data-theme="broadcast"] h2 { font-size: 20px; }
+html[data-theme="broadcast"] .brand { font-size: 24px; }
+html[data-theme="broadcast"] .brand span { color: var(--accent); }
+html[data-theme="broadcast"] nav a { font-weight: 600; }
+html[data-theme="broadcast"] nav a.active { background: var(--accent); color: #fff; border-radius: 3px; transform: skewX(-10deg); }
+html[data-theme="broadcast"] :is(.card .value, .build-stats .v, .pick .price, .budget-row strong) { font-weight: 800; font-style: italic; font-size: 28px; line-height: 1.05; }
+html[data-theme="broadcast"] .pick .price { font-size: 26px; }
+html[data-theme="broadcast"] :is(.card, .build-stats > div) { border-top: 3px solid var(--accent); background: linear-gradient(180deg, #101a32, var(--panel)); }
+html[data-theme="broadcast"] .table-wrap { border-top: 3px solid var(--accent); }
+html[data-theme="broadcast"] th { background: #0f1830; font-family: var(--font-display); font-size: 14px; font-weight: 600; font-style: italic; letter-spacing: .6px; }
+html[data-theme="broadcast"] td strong, html[data-theme="broadcast"] .game .slot .score { font-family: var(--font-display); font-size: 20px; font-style: italic; font-weight: 800; }
+html[data-theme="broadcast"] tr.leader td { background: rgba(31,139,255,.10); }
+html[data-theme="broadcast"] tr.leader td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+html[data-theme="broadcast"] tr.leader td.rank { color: #fff; }
+html[data-theme="broadcast"] .round-tabs button.active, html[data-theme="broadcast"] .btn.primary { color: #fff; }
+html[data-theme="broadcast"] .bowl { color: var(--accent); font-family: var(--font-display); font-style: italic; font-size: 13px; }
+html[data-theme="broadcast"] .meter > div { background: linear-gradient(90deg, #1f8bff, #46d2ff); }
+
+/* ============ 2. CLEAN: light mode, white cards, soft shadows ============ */
+html[data-theme="clean"] {
+  color-scheme: light;
+  --bg: #f4f5f8;
+  --panel: #ffffff;
+  --panel-2: #f1f3f7;
+  --line: #e3e6ed;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --good: #0f9d58;
+  --bad: #dc2626;
+  --header-bg: rgba(255, 255, 255, .88);
+  --bar-bg: rgba(255, 255, 255, .95);
+  --on-accent: #ffffff;
+  --accent-soft: rgba(37, 99, 235, .08);
+  --bad-soft: rgba(220, 38, 38, .08);
+  --issues-bg: #fef2f2;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --radius: 12px;
+}
+html[data-theme="clean"] :is(h1, h2, .brand) { letter-spacing: -.02em; font-weight: 800; }
+html[data-theme="clean"] h1 { font-size: 26px; }
+html[data-theme="clean"] .brand span { color: var(--accent); }
+html[data-theme="clean"] :is(.card, .table-wrap, .game, .pick, .build-stats > div, .seg, .empty) {
+  box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 2px 8px rgba(15,23,42,.05);
+}
+html[data-theme="clean"] :is(.card .value, .build-stats .v) { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+html[data-theme="clean"] .pick .price { font-weight: 800; }
+html[data-theme="clean"] tbody tr:hover { background: #f8fafc; }
+html[data-theme="clean"] tr.leader td.rank { color: var(--accent); }
+html[data-theme="clean"] nav a.active { background: var(--accent-soft); color: var(--accent); }
+html[data-theme="clean"] th.sorted, html[data-theme="clean"] .bowl { color: var(--accent); }
+html[data-theme="clean"] .game .meta { background: #f6f8fb; }
+html[data-theme="clean"] .dot { box-shadow: 0 0 0 1px rgba(15,23,42,.18); }
+html[data-theme="clean"] .pill { background: #eef1f6; }
+html[data-theme="clean"] .issues { color: var(--text); }
+html[data-theme="clean"] .budget-bar { box-shadow: 0 -4px 16px rgba(15,23,42,.06); }
+
+
+/* ============ 3. NEURAL: AI-startup landing page ============ */
+html[data-theme="neural"] {
+  --bg: #05050a;
+  --panel: rgba(255, 255, 255, .035);
+  --panel-2: rgba(255, 255, 255, .07);
+  --line: rgba(255, 255, 255, .09);
+  --text: #f4f3ff;
+  --muted: #8d8aa6;
+  --accent: #b46cff;
+  --good: #5cf2c2;
+  --bad: #ff6b8b;
+  --header-bg: rgba(5, 5, 10, .7);
+  --bar-bg: rgba(10, 8, 20, .82);
+  --on-accent: #ffffff;
+  --accent-soft: rgba(180, 108, 255, .14);
+  --bad-soft: rgba(255, 107, 139, .14);
+  --issues-bg: rgba(255, 107, 139, .1);
+  --font-body: "Geist", "Inter", system-ui, sans-serif;
+  --font-display: "Geist", "Inter", system-ui, sans-serif;
+  --radius: 14px;
+  --grad: linear-gradient(110deg, #7c5cff, #e14bd8 45%, #ff8a3d);
+}
+html[data-theme="neural"] body {
+  background:
+    radial-gradient(520px 320px at 15% -60px, rgba(124,92,255,.38), transparent 70%),
+    radial-gradient(460px 300px at 85% -40px, rgba(225,75,216,.28), transparent 70%),
+    radial-gradient(500px 260px at 50% 0, rgba(255,138,61,.16), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+html[data-theme="neural"] :is(h1, .brand, .card .value, .build-stats .v, .budget-row strong) {
+  background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  letter-spacing: -.03em; font-weight: 800;
+}
+html[data-theme="neural"] h1 { font-size: 30px; }
+html[data-theme="neural"] h1::before { content: "✦ "; }
+html[data-theme="neural"] .brand span { color: transparent; }
+html[data-theme="neural"] .brand::after {
+  content: "beta"; margin-left: 6px; padding: 1px 6px; border-radius: 999px; vertical-align: 3px;
+  font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #fff; -webkit-text-fill-color: #fff;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+}
+html[data-theme="neural"] h2 { letter-spacing: -.01em; }
+/* thin gradient outline on cards */
+html[data-theme="neural"] :is(.card, .table-wrap, .game, .build-stats > div, .pick.on) {
+  border: 1px solid transparent;
+  background: linear-gradient(#0c0b14, #0c0b14) padding-box, linear-gradient(135deg, rgba(124,92,255,.55), rgba(225,75,216,.25), rgba(255,138,61,.45)) border-box;
+}
+html[data-theme="neural"] .pick.on { background: linear-gradient(#150f24, #150f24) padding-box, var(--grad) border-box; border-left-width: 1px; }
+html[data-theme="neural"] .pick { backdrop-filter: blur(10px); }
+html[data-theme="neural"] :is(.card .value, .build-stats .v) { font-size: 28px; }
+html[data-theme="neural"] nav a.active { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+html[data-theme="neural"] :is(.btn.primary, .round-tabs button.active) { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 6px 24px rgba(180,108,255,.35); }
+html[data-theme="neural"] .meter > div { background: var(--grad); box-shadow: 0 0 14px rgba(225,75,216,.5); }
+html[data-theme="neural"] .pick.on .check { background: var(--grad); border-color: transparent; color: #fff; }
+html[data-theme="neural"] tr.leader td.rank { color: #e14bd8; }
+
+/* ============ 4. LAB: AI research notebook, mono on graph paper ============ */
+html[data-theme="lab"] {
+  color-scheme: light;
+  --bg: #f3efe6;
+  --panel: #faf8f3;
+  --panel-2: #ece7db;
+  --line: #d6cfbf;
+  --text: #1d1b17;
+  --muted: #7b7465;
+  --accent: #f0561d;
+  --good: #1f8a4c;
+  --bad: #d23a1e;
+  --header-bg: rgba(243, 239, 230, .92);
+  --bar-bg: rgba(250, 248, 243, .96);
+  --on-accent: #ffffff;
+  --accent-soft: rgba(240, 86, 29, .09);
+  --bad-soft: rgba(210, 58, 30, .09);
+  --issues-bg: #fbe6de;
+  --font-body: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-display: "JetBrains Mono", ui-monospace, monospace;
+  --radius: 6px;
+  --pill-radius: 4px;
+}
+html[data-theme="lab"] body {
+  font-size: 13.5px;
+  background:
+    linear-gradient(rgba(29,27,23,.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(29,27,23,.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--bg);
+}
+html[data-theme="lab"] h1 { font-size: 24px; font-weight: 800; letter-spacing: -.03em; text-transform: lowercase; }
+html[data-theme="lab"] h1::before { content: "// "; color: var(--accent); }
+html[data-theme="lab"] h2 { font-size: 14px; text-transform: lowercase; }
+html[data-theme="lab"] h2::before { content: "## "; color: var(--muted); }
+html[data-theme="lab"] .brand { font-weight: 800; letter-spacing: -.04em; text-transform: lowercase; }
+html[data-theme="lab"] .brand::before { content: "▲ "; color: var(--accent); }
+html[data-theme="lab"] .brand span { color: var(--accent); }
+html[data-theme="lab"] :is(.card .label, .build-stats .k, th)::before { content: "["; }
+html[data-theme="lab"] :is(.card .label, .build-stats .k, th)::after { content: "]"; }
+html[data-theme="lab"] .table-wrap th:empty::before, html[data-theme="lab"] .table-wrap th:empty::after { content: none; }
+html[data-theme="lab"] :is(.card .value, .build-stats .v) { font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+html[data-theme="lab"] :is(.card, .table-wrap, .game, .pick, .build-stats > div) { box-shadow: 0 1px 0 rgba(29,27,23,.06); }
+html[data-theme="lab"] nav a.active { background: var(--text); color: var(--bg); border-radius: 4px; }
+html[data-theme="lab"] .pick.on .check { color: #fff; }
+html[data-theme="lab"] .dot { box-shadow: 0 0 0 1px rgba(29,27,23,.25); border-radius: 2px; }
+html[data-theme="lab"] .meter { height: 6px; border-radius: 0; }
+html[data-theme="lab"] .meter > div { border-radius: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 4px, #f7a07c 4px 6px); }
+html[data-theme="lab"] .issues { color: var(--text); }
+
+/* ============ 5. BRUTALIST: thick borders, hard shadows, loud type ============ */
+html[data-theme="brutal"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f2f2f2;
+  --line: #000000;
+  --text: #000000;
+  --muted: #4a4a4a;
+  --accent: #0038ff;
+  --good: #00a03a;
+  --bad: #ff2a2a;
+  --header-bg: #ffe600;
+  --bar-bg: #ffe600;
+  --on-accent: #ffffff;
+  --accent-soft: #e6ecff;
+  --bad-soft: #ffe1e1;
+  --issues-bg: #ffe1e1;
+  --font-body: "Archivo", "Arial", sans-serif;
+  --font-display: "Archivo Black", "Arial Black", sans-serif;
+  --radius: 0;
+  --pill-radius: 0;
+}
+html[data-theme="brutal"] .site-header { border-bottom: 3px solid #000; }
+html[data-theme="brutal"] nav a { color: #000; font-weight: 600; }
+html[data-theme="brutal"] nav a.active { background: #000; color: #ffe600; }
+html[data-theme="brutal"] h1 { font-size: 40px; line-height: .95; text-transform: uppercase; letter-spacing: -.02em; }
+html[data-theme="brutal"] h2 { text-transform: uppercase; }
+html[data-theme="brutal"] .brand { font-size: 22px; text-transform: uppercase; }
+html[data-theme="brutal"] .brand span { color: var(--accent); }
+html[data-theme="brutal"] :is(.card, .table-wrap, .game, .pick, .build-stats > div, .seg, .empty, .btn, .round-tabs button, .msg, .build-form input) {
+  border: 3px solid #000; box-shadow: 5px 5px 0 #000;
+}
+html[data-theme="brutal"] .pick { border-left-width: 12px; }
+html[data-theme="brutal"] .pick:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #000; }
+html[data-theme="brutal"] .pick.on { background: #ffe600; }
+html[data-theme="brutal"] .pick.on .check { background: #000; border-color: #000; color: #ffe600; }
+html[data-theme="brutal"] th { background: #000; color: #fff; }
+html[data-theme="brutal"] th.sorted { color: #ffe600; }
+html[data-theme="brutal"] td { border-bottom: 2px solid #000; }
+html[data-theme="brutal"] tr.leader td { background: #ffe600; }
+html[data-theme="brutal"] tr.leader td.rank { color: #000; }
+html[data-theme="brutal"] :is(.card .value, .build-stats .v) { font-size: 30px; }
+html[data-theme="brutal"] .card .label, html[data-theme="brutal"] .build-stats .k { color: #000; font-weight: 700; }
+html[data-theme="brutal"] .pill { border: 2px solid #000; color: #000; background: #fff; }
+html[data-theme="brutal"] .pill.out, html[data-theme="brutal"] .pill.est { background: #ff2a2a; color: #fff; }
+html[data-theme="brutal"] .pill.bonus { background: #ffe600; }
+html[data-theme="brutal"] .game .meta { background: #f2f2f2; border-top: 2px solid #000; }
+html[data-theme="brutal"] .game .slot { border-bottom: 2px solid #000; }
+html[data-theme="brutal"] .bowl { color: #000; background: #ffe600; display: inline-block; padding: 1px 6px; border: 2px solid #000; margin-bottom: 6px; }
+html[data-theme="brutal"] .budget-bar { border-top: 3px solid #000; color: #000; }
+html[data-theme="brutal"] .budget-bar .muted { color: #000; }
+html[data-theme="brutal"] .budget-row strong { color: #000; font-size: 28px; }
+html[data-theme="brutal"] .meter { height: 14px; border: 3px solid #000; background: #fff; }
+html[data-theme="brutal"] .meter > div { background: var(--accent); border-radius: 0; }
+html[data-theme="brutal"] .dot { box-shadow: 0 0 0 2px #000; border-radius: 0; }
+html[data-theme="brutal"] .issues { color: #000; border: 3px solid #000; }
+
+/* ============ 6. HOLO: Y2K iridescent, frosted, bubbly ============ */
+html[data-theme="holo"] {
+  color-scheme: light;
+  --bg: #f4f0ff;
+  --panel: rgba(255, 255, 255, .62);
+  --panel-2: rgba(255, 255, 255, .85);
+  --line: rgba(124, 92, 255, .22);
+  --text: #1c1640;
+  --muted: #6c6494;
+  --accent: #7a4dff;
+  --good: #00a87e;
+  --bad: #ff3b6b;
+  --header-bg: rgba(255, 255, 255, .55);
+  --bar-bg: rgba(255, 255, 255, .7);
+  --on-accent: #ffffff;
+  --accent-soft: rgba(122, 77, 255, .10);
+  --bad-soft: rgba(255, 59, 107, .10);
+  --issues-bg: rgba(255, 59, 107, .1);
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-display: "Syne", "DM Sans", sans-serif;
+  --radius: 22px;
+  --holo: linear-gradient(120deg, #ff9bd2, #b69cff 30%, #7ce3ff 60%, #a8ffcf 85%, #fff3a0);
+}
+html[data-theme="holo"] body {
+  background:
+    radial-gradient(700px 500px at 0% 0%, rgba(255,155,210,.55), transparent 60%),
+    radial-gradient(700px 500px at 100% 10%, rgba(124,227,255,.5), transparent 60%),
+    radial-gradient(800px 600px at 50% 100%, rgba(168,255,207,.45), transparent 60%),
+    linear-gradient(180deg, #f6f0ff, #eef6ff);
+  background-attachment: fixed;
+}
+html[data-theme="holo"] :is(.card, .table-wrap, .game, .pick, .build-stats > div, .seg) {
+  backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1.5px solid rgba(255,255,255,.9);
+  box-shadow: 0 8px 30px rgba(122,77,255,.12), inset 0 1px 0 #fff;
+}
+html[data-theme="holo"] :is(h1, .brand) { font-weight: 800; letter-spacing: -.02em; }
+html[data-theme="holo"] h1 { font-size: 28px; }
+html[data-theme="holo"] :is(h1, .brand span, .card .value, .build-stats .v, .budget-row strong) {
+  background: linear-gradient(100deg, #ff4fb0, #7a4dff 45%, #12b7e8); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html[data-theme="holo"] :is(.card .value, .build-stats .v) { font-size: 28px; font-weight: 800; }
+html[data-theme="holo"] .pick.on { background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,.8)) padding-box, var(--holo) border-box; border: 2px solid transparent; border-left: 6px solid var(--c); }
+html[data-theme="holo"] .pick.on .check { background: var(--holo); border-color: transparent; color: #1c1640; }
+html[data-theme="holo"] nav a.active { background: #fff; color: var(--accent); box-shadow: 0 2px 10px rgba(122,77,255,.18); }
+html[data-theme="holo"] :is(.btn.primary, .round-tabs button.active) { background: var(--holo); border-color: transparent; color: #1c1640; }
+html[data-theme="holo"] .meter { height: 10px; background: rgba(255,255,255,.7); }
+html[data-theme="holo"] .meter > div { background: var(--holo); }
+html[data-theme="holo"] .dot { box-shadow: 0 0 0 1.5px #fff; border-radius: 50%; }
+html[data-theme="holo"] th { color: var(--accent); }
+html[data-theme="holo"] .issues { color: var(--text); }
+
+@media (max-width: 700px) {
+  html[data-theme="broadcast"] h1 { font-size: 26px; }
+  html[data-theme="broadcast"] :is(.card .value, .build-stats .v) { font-size: 22px; }
+  html[data-theme="clean"] :is(.card .value, .build-stats .v) { font-size: 19px; }
+  html[data-theme="neural"] h1 { font-size: 25px; }
+  html[data-theme="neural"] :is(.card .value, .build-stats .v) { font-size: 21px; }
+  html[data-theme="lab"] body { font-size: 13px; }
+  html[data-theme="lab"] h1 { font-size: 20px; }
+  html[data-theme="lab"] :is(.card .value, .build-stats .v) { font-size: 18px; }
+  html[data-theme="brutal"] h1 { font-size: 30px; }
+  html[data-theme="brutal"] :is(.card .value, .build-stats .v) { font-size: 22px; }
+  html[data-theme="brutal"] :is(.card, .table-wrap, .game, .pick, .build-stats > div) { box-shadow: 4px 4px 0 #000; }
+  html[data-theme="holo"] h1 { font-size: 21px; }
+  html[data-theme="holo"] .brand { font-size: 16px; }
+  html[data-theme="lab"] nav a, html[data-theme="holo"] nav a { font-size: 12px; padding: 7px 5px; }
+  html[data-theme="holo"] :is(.card .value, .build-stats .v) { font-size: 21px; }
+}

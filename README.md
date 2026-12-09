@@ -27,3 +27,6 @@ To preview locally, serve the folder with any static server (for example `npx se
 
 ## Deploying
 Push to GitHub, then go to **Settings → Pages → Deploy from branch → `main` / root**.
+
+## Themes
+The site uses the **Broadcast** theme (`data-theme` on `<html>` in `index.html`). Add `?theme=<name>` to any URL to preview another one: `broadcast`, `clean`, `neural`, `lab`, `brutal`, `holo`, or `default` for the original look. Themes live in `css/themes.css`.

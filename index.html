@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="broadcast">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,32 @@
   <meta name="description" content="Salary-cap College Football Playoff pool">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏈</text></svg>">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <script>
+    // Site theme: data-theme on <html> is the default for everyone. ?theme=<name> previews another
+    // (broadcast, clean, neural, lab, brutal, holo, or "default" for the original look).
+    (function () {
+      var FONTS = {
+        broadcast: 'Barlow+Condensed:ital,wght@0,600;1,600;1,800',
+        clean: 'Inter:wght@400;600;800',
+        neural: 'Geist:wght@400;600;800',
+        lab: 'JetBrains+Mono:wght@400;600;800',
+        brutal: 'Archivo+Black&family=Archivo:wght@400;600;700',
+        holo: 'Syne:wght@700;800&family=DM+Sans:wght@400;600'
+      };
+      var root = document.documentElement;
+      var t = new URLSearchParams(location.search).get('theme') || root.getAttribute('data-theme') || '';
+      if (t === 'default') t = '';
+      if (t && !FONTS[t]) t = '';
+      if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+      if (FONTS[t]) {
+        var l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[t] + '&display=swap';
+        document.head.appendChild(l);
+      }
+    })();
+  </script>
 </head>
 <body>
   <header class="site-header">
