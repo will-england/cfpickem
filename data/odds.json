@@ -1,0 +1,19 @@
+{
+  "source": "Sportsbook futures (user screenshot, 2026-12-08) and first-round spreads",
+  "_columns": "champ = win title, final = reach title game, semi = reach semifinal. American odds (+118, -182, Even) or 'N-1'.",
+  "futures": {
+    "uga":  { "champ": "+118",  "final": "-182",  "semi": "-490" },
+    "nd":   { "champ": "+335",  "final": "+115",  "semi": "-225" },
+    "mia":  { "champ": "+960",  "final": "+335",  "semi": "+112" },
+    "tex":  { "champ": "+1150", "final": "+495",  "semi": "Even" },
+    "wake": { "champ": "+1275", "final": "+500",  "semi": "-114" },
+    "utah": { "champ": "18-1",  "final": "+485",  "semi": "+122" },
+    "tenn": { "champ": "+2050", "final": "+650",  "semi": "+320" },
+    "ind":  { "champ": "26-1",  "final": "+1050", "semi": "+590" },
+    "iowa": { "champ": "40-1",  "final": "+1150", "semi": "+610" },
+    "ttu":  { "champ": "54-1",  "final": "15-1",  "semi": "+540" },
+    "byu":  { "champ": "58-1",  "final": "+2150", "semi": "+950" },
+    "bsu":  { "champ": "900-1", "final": "550-1", "semi": "42-1" }
+  },
+  "pricing": { "fieldTotal": 200, "minPrice": 4, "spreadSd": 15 }
+}

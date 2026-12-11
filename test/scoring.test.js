@@ -117,7 +117,7 @@ test('validation catches over-cap, unknown team, bad scores', () => {
   const games = clone(base.games);
   setGame(games, 'R1-A', 'uga', 3, { tex: 20, bsu: 20 });
   const issues = S.validate({ ...base, games, entries: [
-    { name: 'Greedy', teams: ['uga', 'nd', 'tex'], tiebreaker: 50 },
+    { name: 'Greedy', teams: ['uga', 'nd', 'tex', 'mia'], tiebreaker: 50 },
     { name: 'Typo', teams: ['georgia'] },
   ] });
   const text = issues.join('\n');

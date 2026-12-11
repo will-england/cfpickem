@@ -158,6 +158,7 @@
     { key: 'odds', label: '<span class="hide-sm">Title </span>Odds', cls: 'num', dir: -1, get: t => t.titleProb },
     { key: 'owners', label: 'Owners', cls: 'num', dir: -1, get: t => D.owners[t.id].length },
     { key: 'pts', label: 'Pts', cls: 'num', dir: -1, get: t => D.st.teamResults[t.id].points },
+    { key: 'proj', label: 'Proj', cls: 'num hide-sm', dir: -1, get: t => t.expPoints || 0 },
     { key: 'value', label: 'Pts / $', cls: 'num hide-sm', dir: -1, get: t => D.st.teamResults[t.id].points / t.price },
   ];
   let marketSort = { key: 'price', dir: -1 };
@@ -193,7 +194,7 @@
         aria-sort="${on ? (marketSort.dir > 0 ? 'ascending' : 'descending') : 'none'}">${c.label}${arrow}</th>`;
     }).join('');
     let html = `<h1>Team market</h1>
-      <p class="muted">Budget: <strong>${money(config.salaryCap)}</strong>. Buy any set of teams that fits. Prices come from the title odds. Click a column to sort.</p>
+      <p class="muted">Budget: <strong>${money(config.salaryCap)}</strong>. Buy any set of teams that fits. Prices are based on each team's expected points (<a href="#/rules">how</a>). Click a column to sort.</p>
       <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>`;
     for (const t of sorted) {
       const tr = st.teamResults[t.id];
@@ -206,6 +207,7 @@
         <td class="num" title="${esc(t.oddsSource || '')}">${pct(t.titleProb)}${est ? ' <span class="pill est" title="Estimated, not from a sportsbook">est</span>' : ''}</td>
         <td class="num" title="${esc(o.join(', '))}">${o.length}${entries.length ? ` <span class="muted hide-sm">(${Math.round(o.length / entries.length * 100)}%)</span>` : ''}</td>
         <td class="num">${pts(tr.points)}</td>
+        <td class="num hide-sm muted" title="Expected points before the playoff">${t.expPoints != null ? t.expPoints.toFixed(1) : '—'}</td>
         <td class="num hide-sm muted">${(tr.points / t.price).toFixed(2)}</td>
       </tr>`;
     }
@@ -273,7 +275,7 @@
         <li><strong>Money:</strong> ${money(c.entryFee)} entry. ${payoutRulesText(c)} If players are still tied after the tiebreaker, they split the prize money.${c.lastPlaceLabel ? ` Last place: ${esc(c.lastPlaceLabel)}.` : ''}</li>
       </ol>
       <h2>Pricing</h2>
-      <p class="muted">${esc(c.pricing || '')} The minimum price is $4, so long shots stay cheap but aren't free.</p>
+      <p class="muted">${esc(c.pricing || '')} Proj on the Market page is each team's expected points.</p>
     </div>`;
   }
 

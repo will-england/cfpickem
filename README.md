@@ -11,7 +11,8 @@ A salary-cap pool for the 12-team College Football Playoff. It's a static site f
 | File | What to change |
 |---|---|
 | `config.json` | entry fee, lock time, `lastUpdated`; `payouts` per place: `{ "rest": true }` (the rest of the pot), `{ "amount": 20 }` (fixed $), or `{ "pct": 0.3 }` |
-| `teams.json` | `price` / `titleProb` per team. `oddsSource: "ESTIMATE"` shows an "est" tag on the market page |
+| `teams.json` | Written by `node tools/price.js --write` (price, expPoints, titleProb). Can still be hand-edited. `oddsSource: "ESTIMATE"` shows an "est" tag |
+| `odds.json` | Futures odds per team (reach semi / final / win title) plus pricing settings: field total, minimum price |
 | `entries.json` | `{ "name": "Pat", "teams": ["uga", "tex"], "tiebreaker": 51, "paid": true }` |
 | `games.json` | Per game: `favorite` (team id) + `spread` (positive number, or `0` for a pick'em), and `scores` like `{ "tex": 31, "bsu": 17 }` |
 
@@ -30,3 +31,6 @@ Push to GitHub, then go to **Settings → Pages → Deploy from branch → `main
 
 ## Themes
 The site uses the **Broadcast** theme (`data-theme` on `<html>` in `index.html`). Add `?theme=<name>` to any URL to preview another one: `broadcast`, `clean`, `neural`, `lab`, `brutal`, `holo`, or `default` for the original look. Themes live in `css/themes.css`.
+
+## Pricing
+Prices follow each team's **expected points**: the chance it wins each round (first-round spreads in `games.json`, then futures in `odds.json`, adjusted to remove the sportsbook's cut) times that round's points. Each team's price is its share of all expected points, scaled so the field costs about $200, with a $4 minimum. Run `node tools/price.js` to preview and `node tools/price.js --write` to save.
