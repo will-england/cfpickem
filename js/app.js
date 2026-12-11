@@ -156,9 +156,9 @@
     { key: 'name', label: 'Team', dir: 1, get: t => t.name },
     { key: 'price', label: 'Price', cls: 'num', dir: -1, get: t => t.price },
     { key: 'odds', label: '<span class="hide-sm">Title </span>Odds', cls: 'num', dir: -1, get: t => t.titleProb },
-    { key: 'owners', label: 'Owners', cls: 'num', dir: -1, get: t => D.owners[t.id].length },
+    { key: 'proj', label: 'Exp<span class="hide-sm"> pts</span>', cls: 'num', dir: -1, get: t => t.expPoints || 0 },
+    { key: 'owners', label: 'Own<span class="hide-sm">ers</span>', cls: 'num', dir: -1, get: t => D.owners[t.id].length },
     { key: 'pts', label: 'Pts', cls: 'num', dir: -1, get: t => D.st.teamResults[t.id].points },
-    { key: 'proj', label: 'Proj', cls: 'num hide-sm', dir: -1, get: t => t.expPoints || 0 },
     { key: 'value', label: 'Pts / $', cls: 'num hide-sm', dir: -1, get: t => D.st.teamResults[t.id].points / t.price },
   ];
   let marketSort = { key: 'price', dir: -1 };
@@ -205,9 +205,9 @@
         <td class="team">${teamLabel(t.id, { strike: true, noSeed: true })}${tr.eliminated ? ' <span class="pill out">out</span>' : ''}</td>
         <td class="num"><strong>${money(t.price)}</strong></td>
         <td class="num" title="${esc(t.oddsSource || '')}">${pct(t.titleProb)}${est ? ' <span class="pill est" title="Estimated, not from a sportsbook">est</span>' : ''}</td>
+        <td class="num" title="Expected points over the whole playoff">${t.expPoints != null ? t.expPoints.toFixed(1) : '—'}</td>
         <td class="num" title="${esc(o.join(', '))}">${o.length}${entries.length ? ` <span class="muted hide-sm">(${Math.round(o.length / entries.length * 100)}%)</span>` : ''}</td>
         <td class="num">${pts(tr.points)}</td>
-        <td class="num hide-sm muted" title="Expected points before the playoff">${t.expPoints != null ? t.expPoints.toFixed(1) : '—'}</td>
         <td class="num hide-sm muted">${(tr.points / t.price).toFixed(2)}</td>
       </tr>`;
     }
@@ -275,7 +275,7 @@
         <li><strong>Money:</strong> ${money(c.entryFee)} entry. ${payoutRulesText(c)} If players are still tied after the tiebreaker, they split the prize money.${c.lastPlaceLabel ? ` Last place: ${esc(c.lastPlaceLabel)}.` : ''}</li>
       </ol>
       <h2>Pricing</h2>
-      <p class="muted">${esc(c.pricing || '')} Proj on the Market page is each team's expected points.</p>
+      <p class="muted">${esc(c.pricing || '')} Exp pts on the Market page is each team's expected points over the whole playoff.</p>
     </div>`;
   }
 

@@ -324,3 +324,6 @@ html[data-theme="holo"] .issues { color: var(--text); }
   html[data-theme="lab"] nav a, html[data-theme="holo"] nav a { font-size: 12px; padding: 7px 5px; }
   html[data-theme="holo"] :is(.card .value, .build-stats .v) { font-size: 21px; }
 }
+@media (max-width: 420px) {
+  html[data-theme="broadcast"] td strong { font-size: 17px; }
+}
