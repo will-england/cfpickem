@@ -15,5 +15,5 @@
     "byu":  { "champ": "58-1",  "final": "+2150", "semi": "+950" },
     "bsu":  { "champ": "900-1", "final": "550-1", "semi": "42-1" }
   },
-  "pricing": { "fieldTotal": 200, "minPrice": 4, "spreadSd": 15 }
+  "pricing": { "fieldTotal": 300, "minPrice": 4, "spreadSd": 15 }
 }

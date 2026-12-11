@@ -33,4 +33,4 @@ Push to GitHub, then go to **Settings → Pages → Deploy from branch → `main
 The site uses the **Broadcast** theme (`data-theme` on `<html>` in `index.html`). Add `?theme=<name>` to any URL to preview another one: `broadcast`, `clean`, `neural`, `lab`, `brutal`, `holo`, or `default` for the original look. Themes live in `css/themes.css`.
 
 ## Pricing
-Prices follow each team's **expected points**: the chance it wins each round (first-round spreads in `games.json`, then futures in `odds.json`, adjusted to remove the sportsbook's cut) times that round's points. Each team's price is its share of all expected points, scaled so the field costs about $200, with a $4 minimum. Run `node tools/price.js` to preview and `node tools/price.js --write` to save.
+Prices follow each team's **expected points**: the chance it wins each round (first-round spreads in `games.json`, then futures in `odds.json`, adjusted to remove the sportsbook's cut) times that round's points. Each team's price is its share of all expected points, scaled so the field costs about $300, with a $4 minimum. Run `node tools/price.js` to preview and `node tools/price.js --write` to save.
