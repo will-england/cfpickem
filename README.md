@@ -10,10 +10,10 @@ A salary-cap pool for the 12-team College Football Playoff. It's a static site f
 ## Updating data (all in `data/`)
 | File | What to change |
 |---|---|
-| `config.json` | entry fee, lock time, `lastUpdated`; `payouts` per place: `{ "rest": true }` (the rest of the pot), `{ "amount": 20 }` (fixed $), or `{ "pct": 0.3 }` |
+| `config.json` | salary cap, round points, underdog bonus, lock time, `lastUpdated` |
 | `teams.json` | Written by `node tools/price.js --write` (price, expPoints, titleProb). Can still be hand-edited. `oddsSource: "ESTIMATE"` shows an "est" tag |
 | `odds.json` | Futures odds per team (reach semi / final / win title) plus pricing settings: field total, minimum price |
-| `entries.json` | `{ "name": "Pat", "teams": ["uga", "tex"], "tiebreaker": 51, "paid": true }` |
+| `entries.json` | `{ "name": "Pat", "teams": ["uga", "tex"], "tiebreaker": 51 }` |
 | `games.json` | Per game: `favorite` (team id) + `spread` (positive number, or `0` for a pick'em), and `scores` like `{ "tex": 31, "bsu": 17 }` |
 
 Teams in later-round games fill in automatically from `{"winnerOf": "..."}`, so you only enter scores and lines. Keep the game order: the order follows the bracket path, and feeder games come first.

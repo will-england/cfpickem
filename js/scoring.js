@@ -170,38 +170,10 @@
     const same = (a, b) => a.points === b.points && (finalTotal == null || a.tiebreakDiff === b.tiebreakDiff);
     rows.forEach((r, i) => { r.rank = i > 0 && same(r, rows[i - 1]) ? rows[i - 1].rank : i + 1; });
 
-    // Payouts: tied groups split the places they cover.
-    const pot = (config.entryFee || 0) * entries.length;
-    const places = placeAmounts(config.payouts, pot);
-    let i = 0;
-    while (i < rows.length) {
-      let j = i;
-      while (j + 1 < rows.length && rows[j + 1].rank === rows[i].rank) j++;
-      let sum = 0;
-      for (let k = i; k <= j; k++) sum += places[k] || 0;
-      for (let k = i; k <= j; k++) rows[k].payout = sum / (j - i + 1);
-      i = j + 1;
-    }
     const finished = !!(fin && fin.complete);
     rows.forEach(r => { r.tiedOnPoints = rows.filter(o => o.points === r.points).length > 1; });
 
-    return { rows, resolved, teamResults: tr, pot, finalTotal, finished, scenariosChecked: ok };
-  }
-
-  /**
-   * Dollar amount per place. Each payout is one of:
-   *   { "amount": 20 }   fixed dollars
-   *   { "pct": 0.3 }     share of the pot
-   *   { "rest": true }   whatever is left after the others
-   * (A bare number is treated as a share of the pot.)
-   */
-  function placeAmounts(payouts, pot) {
-    const list = (payouts || []).map(p => (typeof p === 'number' ? { pct: p } : p));
-    const fixed = list.map(p => (p.amount != null ? p.amount : p.pct != null ? p.pct * pot : 0));
-    const used = fixed.reduce((s, x) => s + x, 0);
-    const rests = list.filter(p => p.rest).length;
-    const left = Math.max(0, pot - used);
-    return list.map((p, i) => (p.rest ? left / rests : Math.min(fixed[i], pot)));
+    return { rows, resolved, teamResults: tr, finalTotal, finished, scenariosChecked: ok };
   }
 
   /** Upper bound when the scenario search is skipped: win out with every bonus. */
@@ -253,5 +225,5 @@
     return issues;
   }
 
-  return { ROUND_ORDER, placeAmounts, resolveGames, isUnderdogWin, winPoints, teamResults, standings, validate };
+  return { ROUND_ORDER, resolveGames, isUnderdogWin, winPoints, teamResults, standings, validate };
 });

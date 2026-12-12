@@ -33,7 +33,6 @@ test('real data validates with no entries', () => {
 test('pre-tournament: everyone 0 points and alive', () => {
   const st = S.standings({ ...base, entries });
   for (const r of st.rows) { assert.equal(r.points, 0); assert.equal(r.bestRank, 1); }
-  assert.equal(st.pot, 120);
 });
 
 // After the first round: Texas (fav) wins, Indiana (dog) wins, Tennessee (fav) wins, Texas Tech (dog) wins.
@@ -89,7 +88,7 @@ test('before the final: eliminated player cannot win, max = current', () => {
 const fin = clone(sf);
 setGame(fin, 'F', 'uga', 3, { nd: 28, uga: 24 });
 
-test('final: underdog champion bonus, tiebreaker, payouts', () => {
+test('final: underdog champion bonus and tiebreaker', () => {
   const st = S.standings({ ...base, games: fin, entries });
   const p = byName(st);
   assert.equal(st.finalTotal, 52);
@@ -99,18 +98,15 @@ test('final: underdog champion bonus, tiebreaker, payouts', () => {
   assert.equal(p.Eve.rank, 1);
   assert.equal(p.Cara.rank, 2);      // tiebreak 50 is 2 off; Frank's 60 is 8 off
   assert.equal(p.Frank.rank, 3);
-  assert.equal(p.Eve.payout, 100);   // $120 pot: 1st gets the rest
-  assert.equal(p.Cara.payout, 20);   // 2nd gets their $20 back
-  assert.equal(p.Frank.payout, 0);
   assert.ok(st.finished);
 });
 
-test('tied points before the final split the payout', () => {
+test('tied points before the final share a rank', () => {
   const p = byName(S.standings({ ...base, games: sf, entries }));
-  // Eve 10, Cara 10, Frank 10 share places 1-3: (100 + 20 + 0) / 3
+  // Eve, Cara and Frank all have 10 points before the title game
   assert.equal(p.Eve.rank, 1);
   assert.equal(p.Frank.rank, 1);
-  assert.equal(p.Eve.payout, 40);
+  assert.equal(p.Cara.rank, 1);
 });
 
 test('validation catches over-cap, unknown team, bad scores', () => {
@@ -126,12 +122,6 @@ test('validation catches over-cap, unknown team, bad scores', () => {
   assert.match(text, /Typo: no tiebreaker/);
   assert.match(text, /R1-A: scores are tied/);
   assert.match(text, /favorite "uga" isn't in this game/);
-});
-
-test('payout types: rest of pot, fixed amount, percentage', () => {
-  assert.deepEqual(S.placeAmounts([{ rest: true }, { amount: 20 }], 140), [120, 20]);
-  assert.deepEqual(S.placeAmounts([0.7, 0.3], 100), [70, 30]);
-  assert.deepEqual(S.placeAmounts([{ pct: 0.5 }, { rest: true }, { amount: 10 }], 100), [50, 40, 10]);
 });
 
 test('pending roster (no teams yet) is not a data problem', () => {

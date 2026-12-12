@@ -1,9 +1,9 @@
 [
-  { "name": "Will",  "teams": [], "tiebreaker": null, "paid": false },
-  { "name": "Trey",  "teams": [], "tiebreaker": null, "paid": false },
-  { "name": "Matt",  "teams": [], "tiebreaker": null, "paid": false },
-  { "name": "John",  "teams": [], "tiebreaker": null, "paid": false },
-  { "name": "Chas",  "teams": [], "tiebreaker": null, "paid": false },
-  { "name": "Craig", "teams": [], "tiebreaker": null, "paid": false },
-  { "name": "Zac",   "teams": [], "tiebreaker": null, "paid": false }
+  {"name":"Will","teams":[],"tiebreaker":null},
+  {"name":"Trey","teams":[],"tiebreaker":null},
+  {"name":"Matt","teams":[],"tiebreaker":null},
+  {"name":"John","teams":[],"tiebreaker":null},
+  {"name":"Chas","teams":[],"tiebreaker":null},
+  {"name":"Craig","teams":[],"tiebreaker":null},
+  {"name":"Zac","teams":[],"tiebreaker":null}
 ]

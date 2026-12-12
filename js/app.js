@@ -46,14 +46,13 @@
 
   function viewStandings() {
     const { config, st, entries } = D;
-    const pay = Scoring.placeAmounts(config.payouts, st.pot).map((amt, i) =>
-      `${ordinal(i + 1)} ${money(amt)}`).join(' · ');
     const played = st.resolved.filter(g => g.complete).length;
+    const submitted = entries.filter(e => e.teams.length).length;
 
     let html = `<h1>${esc(config.title)} ${esc(config.season)}</h1>
       <div class="cards">
-        <div class="card"><div class="label">Pot</div><div class="value">${money(st.pot)}</div>
-          <div class="sub">${entries.length} × ${money(config.entryFee)} · ${pay || 'no payouts set'}</div></div>
+        <div class="card"><div class="label">Players</div><div class="value">${entries.length}</div>
+          <div class="sub">${submitted} of ${entries.length} rosters in</div></div>
         <div class="card"><div class="label">Games played</div><div class="value">${played} / ${st.resolved.length}</div>
           <div class="sub">${nextGameText()}</div></div>
         <div class="card"><div class="label">Rosters</div><div class="value">${locked() ? 'Locked' : 'Open'}</div>
@@ -68,25 +67,22 @@
     const anyPlayed = played > 0;
     html += `<div class="table-wrap"><table>
       <thead><tr><th></th><th>Player</th><th class="num">Pts</th><th class="num">Max</th>
-      <th class="num hide-sm">Teams alive</th><th class="num">Payout</th></tr></thead><tbody>`;
+      <th class="num">Teams alive</th></tr></thead><tbody>`;
     for (const r of st.rows) {
       const out = anyPlayed && r.bestRank > 1;
       html += `<tr class="${r.rank === 1 && anyPlayed ? 'leader' : ''}">
         <td class="rank">${r.rank}</td>
         <td class="player"><a href="${playerHref(r.name)}">${esc(r.name)}</a><span class="tags">
           ${out ? ' <span class="pill out" title="No remaining outcome gets them to 1st">can’t win</span>' : ''}
-          ${!r.owned.length ? ' <span class="pill">pending</span>' : ''}
-          ${r.entry.paid === false ? ' <span class="pill">unpaid</span>' : ''}</span></td>
+          ${!r.owned.length ? ' <span class="pill">pending</span>' : ''}</span></td>
         <td class="num"><strong>${pts(r.points)}</strong></td>
         <td class="num muted">${pts(r.maxPossible)}</td>
-        <td class="num hide-sm">${r.alive.length} / ${r.owned.length}</td>
-        <td class="num ${anyPlayed && r.payout ? 'money' : 'muted'}">${anyPlayed && r.payout ? money(r.payout) : '—'}</td>
+        <td class="num">${r.alive.length} / ${r.owned.length}</td>
       </tr>`;
     }
     html += `</tbody></table></div>
-      <p class="muted" style="font-size:13px">Max = the most points still possible. Payouts show what each player would win if the standings held.
-      ${st.finished ? `Tiebreaker: title game total was ${st.finalTotal}.` : 'Ties after the title game are broken by the closest guess at its total points.'}
-      ${config.lastPlaceLabel && st.rows.length > 1 ? `<br>Last place: ${esc(config.lastPlaceLabel)}.` : ''}</p>`;
+      <p class="muted" style="font-size:13px">Max = the most points still possible.
+      ${st.finished ? `Tiebreaker: title game total was ${st.finalTotal}.` : 'Ties after the title game are broken by the closest guess at its total points.'}</p>`;
     return html;
   }
 
@@ -244,19 +240,6 @@
     return html + '</div>';
   }
 
-  /** "1st place wins the rest of the pot ($120). 2nd place gets $20 back (their entry)." */
-  function payoutRulesText(c) {
-    const pot = (c.entryFee || 0) * D.entries.length;
-    const amounts = Scoring.placeAmounts(c.payouts, pot);
-    return (c.payouts || []).map((p, i) => {
-      const place = `${ordinal(i + 1)} place`;
-      if (typeof p === 'number') p = { pct: p };
-      if (p.rest) return `${place} wins the rest of the pot (${money(amounts[i])} with ${D.entries.length} players).`;
-      if (p.amount != null) return `${place} gets ${money(p.amount)}${p.amount === c.entryFee ? ' back (their entry)' : ''}.`;
-      return `${place} gets ${pct(p.pct)} of the pot (${money(amounts[i])}).`;
-    }).join(' ');
-  }
-
   function viewRules() {
     const c = D.config;
     const rp = c.roundPoints;
@@ -271,8 +254,7 @@
             ${Scoring.ROUND_ORDER.map(k => `<tr><td>${ROUND_NAMES[k]}</td><td class="num">${pts(rp[k])}</td><td class="num">${bonus(k)}</td></tr>`).join('')}
           </tbody></table></div>
           An <strong>underdog win</strong> means the team was the underdog on the spread locked before kickoff and won outright. It earns +${pct(c.underdogBonusPct)}. Seeds 1–4 have byes, so they can't score in the first round.</li>
-        <li><strong>Tiebreaker:</strong> with your roster, guess the total points in the title game. Closest wins.</li>
-        <li><strong>Money:</strong> ${money(c.entryFee)} entry. ${payoutRulesText(c)} If players are still tied after the tiebreaker, they split the prize money.${c.lastPlaceLabel ? ` Last place: ${esc(c.lastPlaceLabel)}.` : ''}</li>
+        <li><strong>Tiebreaker:</strong> with your roster, guess the total points in the title game. Closest wins. If players are still tied after that, they share the spot.</li>
       </ol>
       <h2>Pricing</h2>
       <p class="muted">${esc(c.pricing || '')} Exp pts on the Market page is each team's expected points over the whole playoff.</p>

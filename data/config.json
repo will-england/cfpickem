@@ -2,16 +2,6 @@
   "title": "CFPickem",
   "season": "2026–27",
   "salaryCap": 100,
-  "entryFee": 20,
-  "payouts": [
-    {
-      "rest": true
-    },
-    {
-      "amount": 20
-    }
-  ],
-  "lastPlaceLabel": "Buys the first round next year",
   "roundPoints": {
     "R1": 2,
     "QF": 4,
@@ -21,5 +11,5 @@
   "underdogBonusPct": 0.5,
   "lockTime": "2026-12-18T20:00:00-05:00",
   "pricing": "Each team costs its share of the points it's expected to score, from sportsbook odds to reach each round and the first-round spreads. All 12 teams together cost about $300, with a $4 minimum. Every dollar buys roughly the same expected points, so no team is a bargain or a trap on paper.",
-  "lastUpdated": "2026-12-10"
+  "lastUpdated": "2026-12-11"
 }
