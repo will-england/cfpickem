@@ -34,3 +34,6 @@ The site uses the **Broadcast** theme (`data-theme` on `<html>` in `index.html`)
 
 ## Pricing
 Prices follow each team's **expected points**: the chance it wins each round (first-round spreads in `games.json`, then futures in `odds.json`, adjusted to remove the sportsbook's cut) times that round's points. Each team's price is its share of all expected points, scaled so the field costs about $300, with a $4 minimum. Run `node tools/price.js` to preview and `node tools/price.js --write` to save.
+
+## Releasing changes
+When you change any file in `css/` or `js/`, bump the `?v=` date on the four `<link>`/`<script>` tags in `index.html`. Phones then download the new files instead of using an old saved copy. The `data/*.json` files are always fetched fresh, so score and pick updates don't need this.
