@@ -23,10 +23,15 @@
     const [config, teams, games, entries] = await Promise.all(
       ['config.json', 'teams.json', 'games.json', 'entries.json'].map(get));
     const data = { config, teams, games, entries };
+    const issues = Scoring.validate(data);
+    // Before the lock, rosters stay secret: remember who has sent one in, then drop the picks.
+    const submitted = new Set(entries.filter(e => e.teams.length).map(e => e.name));
+    const hidden = !(!config.lockTime || Date.now() >= new Date(config.lockTime).getTime());
+    if (hidden) for (const e of entries) { e.teams = []; e.tiebreaker = null; }
     D = Object.assign(data, {
       teamById: Object.fromEntries(teams.map(t => [t.id, t])),
       st: Scoring.standings(data),
-      issues: Scoring.validate(data),
+      issues, submitted, hidden,
     });
     if (locked()) for (const e of entries) if (!e.teams.length) D.issues.push(`${e.name}: no roster submitted and rosters are locked`);
     D.owners = {};
@@ -47,7 +52,7 @@
   function viewStandings() {
     const { config, st, entries } = D;
     const played = st.resolved.filter(g => g.complete).length;
-    const submitted = entries.filter(e => e.teams.length).length;
+    const submitted = D.submitted.size;
 
     let html = `<h1>${esc(config.title)} ${esc(config.season)}</h1>
       <div class="cards">
@@ -74,10 +79,10 @@
         <td class="rank">${r.rank}</td>
         <td class="player"><a href="${playerHref(r.name)}">${esc(r.name)}</a><span class="tags">
           ${out ? ' <span class="pill out" title="No remaining outcome gets them to 1st">can’t win</span>' : ''}
-          ${!r.owned.length ? ' <span class="pill">pending</span>' : ''}</span></td>
+          ${!D.submitted.has(r.name) ? ' <span class="pill">pending</span>' : D.hidden ? ' <span class="pill" title="Roster hidden until the lock">in 🔒</span>' : ''}</span></td>
         <td class="num"><strong>${pts(r.points)}</strong></td>
-        <td class="num muted">${pts(r.maxPossible)}</td>
-        <td class="num">${r.alive.length} / ${r.owned.length}</td>
+        <td class="num muted">${D.hidden ? '—' : pts(r.maxPossible)}</td>
+        <td class="num">${D.hidden ? '—' : `${r.alive.length} / ${r.owned.length}`}</td>
       </tr>`;
     }
     html += `</tbody></table></div>
@@ -202,7 +207,7 @@
         <td class="num"><strong>${money(t.price)}</strong></td>
         <td class="num" title="${esc(t.oddsSource || '')}">${pct(t.titleProb)}${est ? ' <span class="pill est" title="Estimated, not from a sportsbook">est</span>' : ''}</td>
         <td class="num" title="Expected points over the whole playoff">${t.expPoints != null ? t.expPoints.toFixed(1) : '—'}</td>
-        <td class="num" title="${esc(o.join(', '))}">${o.length}${entries.length ? ` <span class="muted hide-sm">(${Math.round(o.length / entries.length * 100)}%)</span>` : ''}</td>
+        <td class="num" title="${esc(o.join(', '))}">${D.hidden ? '🔒' : o.length}${entries.length && !D.hidden ? ` <span class="muted hide-sm">(${Math.round(o.length / entries.length * 100)}%)</span>` : ''}</td>
         <td class="num">${pts(tr.points)}</td>
         <td class="num hide-sm muted">${(tr.points / t.price).toFixed(2)}</td>
       </tr>`;
@@ -221,7 +226,7 @@
       <div class="cards four">
         <div class="card"><div class="label">Rank</div><div class="value">${ordinal(r.rank)}</div><div class="sub">of ${D.st.rows.length}</div></div>
         <div class="card"><div class="label">Points</div><div class="value">${pts(r.points)}</div><div class="sub">max ${pts(r.maxPossible)}</div></div>
-        <div class="card"><div class="label">Spent</div><div class="value">${money(r.spent)}</div><div class="sub">${money(cap - r.spent)} left over</div></div>
+        <div class="card"><div class="label">Spent</div><div class="value">${D.hidden ? '🔒' : money(r.spent)}</div><div class="sub">${D.hidden ? 'hidden until lock' : money(cap - r.spent) + ' left over'}</div></div>
         <div class="card"><div class="label">Tiebreaker</div><div class="value">${locked() ? esc(r.entry.tiebreaker ?? '—') : '🔒'}</div><div class="sub">title game total</div></div>
       </div>
       <h2>Roster</h2><div class="roster">`;
@@ -236,7 +241,7 @@
         <div class="sub">${pts(tr.points)} pts${wins ? ' — ' + wins : ''}</div>
       </div>`;
     }
-    if (!owned.length) html += '<p class="muted">Roster not submitted yet.</p>';
+    if (!owned.length) html += `<p class="muted">${D.hidden && D.submitted.has(r.name) ? 'Roster is in. Picks stay hidden until rosters lock.' : 'Roster not submitted yet.'}</p>`;
     return html + '</div>';
   }
 
