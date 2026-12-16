@@ -1,5 +1,5 @@
 [
-  {"name":"Will","teams":[],"tiebreaker":null},
+  {"name":"Will","teams":["tex","mia","utah","byu"],"tiebreaker":55},
   {"name":"Trey","teams":[],"tiebreaker":null},
   {"name":"Matt","teams":[],"tiebreaker":null},
   {"name":"John","teams":[],"tiebreaker":null},
