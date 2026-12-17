@@ -1,6 +1,6 @@
 [
   {"name":"Will","teams":["tex","mia","utah","byu"],"tiebreaker":55},
-  {"name":"Trey","teams":[],"tiebreaker":null},
+  {"name":"Trey","teams":["mia","wake","tenn","ind","bsu"],"tiebreaker":52},
   {"name":"Matt","teams":["mia","utah","iowa","ind","byu","bsu"],"tiebreaker":54},
   {"name":"John","teams":[],"tiebreaker":null},
   {"name":"Chas","teams":[],"tiebreaker":null},
