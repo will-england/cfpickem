@@ -2,7 +2,7 @@
   {"name":"Will","teams":["tex","mia","utah","byu"],"tiebreaker":55},
   {"name":"Trey","teams":["mia","wake","tenn","ind","bsu"],"tiebreaker":52},
   {"name":"Matt","teams":["mia","utah","iowa","ind","byu","bsu"],"tiebreaker":54},
-  {"name":"John","teams":[],"tiebreaker":null},
+  {"name":"John","teams":["uga","tex"],"tiebreaker":47},
   {"name":"Chas","teams":[],"tiebreaker":null},
   {"name":"Craig","teams":[],"tiebreaker":null},
   {"name":"Zac","teams":[],"tiebreaker":null}
