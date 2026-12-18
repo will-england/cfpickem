@@ -26,7 +26,7 @@
     const issues = Scoring.validate(data);
     // Before the lock, rosters stay secret: remember who has sent one in, then drop the picks.
     const submitted = new Set(entries.filter(e => e.teams.length).map(e => e.name));
-    const hidden = !(!config.lockTime || Date.now() >= new Date(config.lockTime).getTime());
+    const hidden = !config.revealRosters && !(!config.lockTime || Date.now() >= new Date(config.lockTime).getTime());
     if (hidden) for (const e of entries) { e.teams = []; e.tiebreaker = null; }
     D = Object.assign(data, {
       teamById: Object.fromEntries(teams.map(t => [t.id, t])),
