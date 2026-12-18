@@ -135,6 +135,9 @@ th.sorted { color: var(--accent); }
 
 /* ---------- Phones ---------- */
 .tags { white-space: nowrap; }
+.picks { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: normal; line-height: 1.6; }
+.picks .pick { white-space: nowrap; margin-right: 10px; }
+.picks .dot { width: 8px; height: 8px; margin-right: 4px; }
 @media (max-width: 700px) {
   body { font-size: 14px; }
   .site-header { padding: 8px 12px 6px; gap: 2px 12px; }
