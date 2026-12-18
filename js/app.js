@@ -79,7 +79,7 @@
         <td class="rank">${r.rank}</td>
         <td class="player"><a href="${playerHref(r.name)}">${esc(r.name)}</a><span class="tags">
           ${out ? ' <span class="pill out" title="No remaining outcome gets them to 1st">can’t win</span>' : ''}
-          ${!D.submitted.has(r.name) ? ' <span class="pill">pending</span>' : D.hidden ? ' <span class="pill" title="Roster hidden until the lock">in 🔒</span>' : ''}</span>${pickChips(r)}</td>
+          ${!D.submitted.has(r.name) ? ' <span class="pill">pending</span>' : D.hidden ? ' <span class="pill" title="Roster hidden until the lock">in 🔒</span>' : ''}</span></td>
         <td class="num"><strong>${pts(r.points)}</strong></td>
         <td class="num muted">${D.hidden ? '—' : pts(r.maxPossible)}</td>
         <td class="num">${D.hidden ? '—' : `${r.alive.length} / ${r.owned.length}`}</td>
@@ -89,16 +89,6 @@
       <p class="muted" style="font-size:13px">Max = the most points still possible.
       ${st.finished ? `Tiebreaker: title game total was ${st.finalTotal}.` : 'Ties after the title game are broken by the closest guess at its total points.'}</p>`;
     return html;
-  }
-
-  // Small team chips under a player's name: priciest first, eliminated teams struck through.
-  function pickChips(r) {
-    if (D.hidden || !r.owned.length) return '';
-    const ids = r.owned.slice().sort((x, y) => D.teamById[y].price - D.teamById[x].price);
-    return '<div class="picks">' + ids.map(id => {
-      const t = D.teamById[id], out = D.st.teamResults[id].eliminated;
-      return `<span class="pick${out ? ' elim' : ''}"><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.name)}</span>`;
-    }).join('') + '</div>';
   }
 
   function nextGameText() {
@@ -188,6 +178,27 @@
     const th = e.target.closest('th[data-sort]');
     if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setMarketSort(th.dataset.sort); }
   });
+
+  // Who owns what: one row per team, one column per player.
+  function viewPicks() {
+    const { teams, entries, st } = D;
+    let html = '<h1>Picks</h1>';
+    if (D.hidden) return html + '<p class="muted">Rosters stay hidden until the lock.</p>';
+    const players = entries.filter(e => e.teams.length);
+    if (!players.length) return html + '<p class="muted">No rosters yet.</p>';
+    const rows = teams.slice().sort((a, b) =>
+      D.owners[b.id].length - D.owners[a.id].length || b.price - a.price);
+    html += `<p class="muted">Who owns each team. Most popular first; eliminated teams are struck through.</p>
+      <div class="table-wrap picks-wrap"><table class="picks-grid">
+      <thead><tr><th>Team</th>${players.map(p => `<th class="pc"><a href="${playerHref(p.name)}">${esc(p.name)}</a></th>`).join('')}<th class="num">#</th></tr></thead><tbody>`;
+    for (const t of rows) {
+      const out = st.teamResults[t.id].eliminated;
+      html += `<tr class="${out ? 'out' : ''}"><td class="team">${teamLabel(t.id, { strike: true, noSeed: true })}</td>` +
+        players.map(p => `<td class="pc">${p.teams.includes(t.id) ? `<span class="own" title="${esc(p.name)}"></span>` : ''}</td>`).join('') +
+        `<td class="num muted">${D.owners[t.id].length}</td></tr>`;
+    }
+    return html + '</tbody></table></div>';
+  }
 
   function viewMarket() {
     const { teams, config, entries, st } = D;
@@ -429,6 +440,7 @@
     switch (route) {
       case 'bracket': html = viewBracket(); break;
       case 'market': html = viewMarket(); break;
+      case 'picks': html = viewPicks(); break;
       case 'rules': html = viewRules(); break;
       case 'build': html = viewBuild(); break;
       case 'player': html = viewPlayer(decodeURIComponent(parts.slice(1).join('/'))); break;

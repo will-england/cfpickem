@@ -135,9 +135,6 @@ th.sorted { color: var(--accent); }
 
 /* ---------- Phones ---------- */
 .tags { white-space: nowrap; }
-.picks { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: normal; line-height: 1.6; }
-.picks .pick { white-space: nowrap; margin-right: 10px; }
-.picks .dot { width: 8px; height: 8px; margin-right: 4px; }
 @media (max-width: 700px) {
   body { font-size: 14px; }
   .site-header { padding: 8px 12px 6px; gap: 2px 12px; }
@@ -287,4 +284,23 @@ nav::-webkit-scrollbar { display: none; }
   th, td { padding-left: 4px; padding-right: 4px; }
   th:first-child, td:first-child { padding-left: 8px; }
   th:last-child, td:last-child { padding-right: 8px; }
+}
+
+/* Picks grid: teams down the side, players across the top. */
+.picks-grid th, .picks-grid td { padding: 7px 6px; }
+.picks-wrap { width: fit-content; max-width: 100%; }
+.picks-grid { width: auto; }
+.picks-grid th.pc, .picks-grid td.pc { text-align: center; min-width: 44px; }
+.picks-grid th.pc a { font-weight: 600; text-transform: none; letter-spacing: 0; }
+.picks-grid td.team { position: sticky; left: 0; background: var(--panel); }
+.picks-grid th:first-child { position: sticky; left: 0; background: var(--panel); }
+.picks-grid .own { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.picks-grid tr.out .own { opacity: .3; }
+.picks-grid tbody tr:nth-child(even) td { background-image: linear-gradient(rgba(127,127,127,.06), rgba(127,127,127,.06)); }
+@media (max-width: 600px) {
+  .picks-grid { width: 100%; }
+  .picks-grid th, .picks-grid td { padding: 6px 4px; font-size: 13px; }
+  .picks-grid th.pc, .picks-grid td.pc { min-width: 0; }
+  .picks-grid th.pc a { font-size: 11px; }
+  .picks-grid .own { width: 12px; height: 12px; }
 }
