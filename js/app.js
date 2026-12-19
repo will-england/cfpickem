@@ -22,6 +22,7 @@
     });
     const [config, teams, games, entries] = await Promise.all(
       ['config.json', 'teams.json', 'games.json', 'entries.json'].map(get));
+    const baseGames = JSON.parse(JSON.stringify(games));   // official scores, before any live ESPN data
     const data = { config, teams, games, entries };
     const issues = Scoring.validate(data);
     // Before the lock, rosters stay secret: remember who has sent one in, then drop the picks.
@@ -32,11 +33,60 @@
       teamById: Object.fromEntries(teams.map(t => [t.id, t])),
       st: Scoring.standings(data),
       issues, submitted, hidden,
+      baseGames, live: {}, unofficial: [], proj: null, liveAt: null, liveSig: '',
     });
     if (locked()) for (const e of entries) if (!e.teams.length) D.issues.push(`${e.name}: no roster submitted and rosters are locked`);
     D.owners = {};
     for (const t of teams) D.owners[t.id] = [];
     for (const e of entries) for (const id of e.teams) if (D.owners[id]) D.owners[id].push(e.name);
+  }
+
+  // ---------- Live scores ----------
+  // While a game is on (or finished but not yet saved), ask ESPN every minute. Finals count right
+  // away, marked unofficial until they're saved to games.json. "Proj" = points if current scores hold.
+  const liveData = games => ({ config: D.config, teams: D.teams, games, entries: D.entries });
+  async function pollLive() {
+    let watching = false;
+    try {
+      const watch = Live.watchList(D.baseGames);
+      watching = watch.length > 0;
+      if (watching) {
+        const events = await Live.fetchEvents([...new Set(watch.map(g => Live.etDate(g.kickoff)))]);
+        const m = Live.merge(D.baseGames, D.teams, events);
+        D.liveAt = new Date();
+        const sig = JSON.stringify([m.finals, m.live]);
+        if (sig !== D.liveSig) {
+          D.liveSig = sig;
+          D.live = m.live;
+          D.unofficial = m.finals;
+          D.games = m.games;
+          D.st = Scoring.standings(liveData(m.games));
+          D.proj = Object.keys(m.live).length ? Scoring.standings(liveData(Live.project(m.games, m.live))) : null;
+        }
+        if (!location.hash.startsWith('#/build')) render(true);
+      }
+    } catch (err) {
+      console.warn('Live scores unavailable:', err);
+    }
+    setTimeout(pollLive, watching ? 60e3 : 5 * 60e3);
+  }
+  const anyLive = () => Object.keys(D.live).length > 0 || D.unofficial.length > 0;
+  const liveTime = () => D.liveAt ? D.liveAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+
+  function liveBox() {
+    if (!anyLive()) return '';
+    const byId = Object.fromEntries(D.st.resolved.map(g => [g.id, g]));
+    const row = (g, scores, status, cls) => {
+      const [a, b] = g.teams;
+      const lead = scores[a] === scores[b] ? null : scores[a] > scores[b] ? a : b;
+      const side = id => `<span class="${lead === id ? 'lead' : ''}">${esc(D.teamById[id].name)} ${scores[id]}</span>`;
+      return `<div class="live-game"><div>${side(a)} <span class="muted">–</span> ${side(b)}</div>
+        <div class="live-status"><span class="${cls}">${esc(status)}</span></div></div>`;
+    };
+    let html = `<div class="live-box"><div class="live-head"><span class="live-dot"></span>Live from ESPN<span class="muted"> · updated ${liveTime()}</span></div>`;
+    for (const [id, l] of Object.entries(D.live)) html += row(byId[id], l.scores, l.detail, 'live-clock');
+    for (const id of D.unofficial) html += row(byId[id], byId[id].scores, 'Final (unofficial)', 'muted');
+    return html + '</div>';
   }
 
   function teamLabel(id, opts = {}) {
@@ -70,8 +120,10 @@
     }
 
     const anyPlayed = played > 0;
+    const proj = D.proj && !D.hidden ? Object.fromEntries(D.proj.rows.map(r => [r.name, r.points])) : null;
+    html += liveBox();
     html += `<div class="table-wrap"><table>
-      <thead><tr><th></th><th>Player</th><th class="num">Pts</th><th class="num">Max</th>
+      <thead><tr><th></th><th>Player</th><th class="num">Pts</th>${proj ? '<th class="num" title="Points if the current scores hold">Proj</th>' : ''}<th class="num">Max</th>
       <th class="num">Teams alive</th></tr></thead><tbody>`;
     for (const r of st.rows) {
       const out = anyPlayed && r.bestRank > 1;
@@ -81,12 +133,13 @@
           ${out ? ' <span class="pill out" title="No remaining outcome gets them to 1st">can’t win</span>' : ''}
           ${!D.submitted.has(r.name) ? ' <span class="pill">pending</span>' : D.hidden ? ' <span class="pill" title="Roster hidden until the lock">in 🔒</span>' : ''}</span></td>
         <td class="num"><strong>${pts(r.points)}</strong></td>
+        ${proj ? `<td class="num proj">${pts(proj[r.name])}</td>` : ''}
         <td class="num muted">${D.hidden ? '—' : pts(r.maxPossible)}</td>
         <td class="num">${D.hidden ? '—' : `${r.alive.length} / ${r.owned.length}`}</td>
       </tr>`;
     }
     html += `</tbody></table></div>
-      <p class="muted" style="font-size:13px">Max = the most points still possible.
+      <p class="muted" style="font-size:13px">${proj ? 'Proj = points if the current scores hold. ' : ''}Max = the most points still possible.
       ${st.finished ? `Tiebreaker: title game total was ${st.finalTotal}.` : 'Ties after the title game are broken by the closest guess at its total points.'}</p>`;
     return html;
   }
@@ -112,7 +165,8 @@
   function gameCard(g) {
     const slot = (id, i) => {
       const cls = g.complete ? (g.winner === id ? 'win' : 'lose') : '';
-      const score = g.scores && id && g.scores[id] != null ? g.scores[id] : '';
+      const lv = D.live[g.id];
+      const score = lv && id ? lv.scores[id] : g.scores && id && g.scores[id] != null ? g.scores[id] : '';
       const bonus = g.complete && g.winner === id && Scoring.isUnderdogWin(g, id);
       return `<div class="slot ${cls}"><span class="name">${id ? teamLabel(id) : '<span class="tbd">' + esc(slotName(g._raw.teams[i])) + '</span>'}</span>
         ${bonus ? '<span class="pill bonus" title="Underdog win: +' + pct(D.config.underdogBonusPct) + ' bonus">dog</span>' : ''}
@@ -130,7 +184,8 @@
     return `${bowl ? `<div class="bowl" title="${esc(g.venue || '')}">${esc(bowl)}</div>` : ''}<div class="game" id="${esc(g.id)}">
       ${slot(g.teams[0], 0)}${slot(g.teams[1], 1)}
       <div class="meta"><span>${line}</span><span>${ptsLabel}</span></div>
-      <div class="meta when"><span>${esc(kickoffText(g))}</span><span>${esc(g.tv || '')}</span></div>
+      <div class="meta when">${D.live[g.id] ? `<span class="live-clock"><span class="live-dot"></span>${esc(D.live[g.id].detail)}</span>`
+        : D.unofficial.includes(g.id) ? '<span>Final (unofficial)</span>' : `<span>${esc(kickoffText(g))}</span>`}<span>${esc(g.tv || '')}</span></div>
       ${who ? `<div class="owners">${who}</div>` : ''}
     </div>`;
   }
@@ -432,7 +487,9 @@
     if (msg) msg.textContent = buildMessage();
   });
 
-  function render() {
+  function render(keep) {
+    const oldTrack = keep && $app.querySelector('.bracket');
+    const keepX = oldTrack ? oldTrack.scrollLeft : null, keepY = window.scrollY;
     const parts = location.hash.replace(/^#\/?/, '').split('/');
     const route = parts[0] || '';
     document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.route === route));
@@ -447,8 +504,11 @@
       default: html = viewStandings();
     }
     $app.innerHTML = html;
-    window.scrollTo(0, 0);
     if (route === 'bracket') setupBracketSwipe();
+    if (!keep) { window.scrollTo(0, 0); return; }
+    window.scrollTo(0, keepY);
+    const track = $app.querySelector('.bracket');
+    if (track && keepX != null) track.scrollLeft = keepX;
   }
 
   /** Phone bracket: tabs jump between rounds, the active tab follows the swipe, and it opens on the current round. */
@@ -493,14 +553,15 @@
       box.innerHTML = `<strong>Data problems (commissioner):</strong><ul>${D.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
     }
     document.getElementById('footer').textContent =
-      `Last updated ${D.config.lastUpdated || '—'} · Scores are entered by hand, so check with the commissioner if something looks wrong.`;
+      `Last updated ${D.config.lastUpdated || '—'} · Live scores from ESPN during games. Finals are saved automatically within about 15 minutes; tell the commissioner if something looks wrong.`;
     document.title = `${D.config.title} ${D.config.season}`;
   }
 
   load().then(() => {
     renderChrome();
     render();
-    window.addEventListener('hashchange', render);
+    window.addEventListener('hashchange', () => render());
+    pollLive();
   }).catch(err => {
     $app.innerHTML = `<div class="empty"><strong>Couldn’t load data.</strong><p class="muted">${esc(err.message)}</p>
       <p class="muted">If you opened index.html straight from disk, serve the folder instead, e.g. <code>npx serve</code>.</p></div>`;

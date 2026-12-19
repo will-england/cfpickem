@@ -304,3 +304,16 @@ nav::-webkit-scrollbar { display: none; }
   .picks-grid th.pc a { font-size: 11px; }
   .picks-grid .own { width: 12px; height: 12px; }
 }
+
+/* Live scores */
+.live-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; }
+.live-head { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.live-head .muted { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.live-game { padding: 6px 0; border-top: 1px solid var(--line); }
+.live-game:first-of-type { border-top: 0; }
+.live-game .lead { font-weight: 700; }
+.live-status { font-size: 12px; margin-top: 2px; }
+.live-clock { color: var(--bad); font-weight: 600; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-right: 6px; vertical-align: 0; animation: live-pulse 1.6s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: .3; } }
+td.proj { color: var(--accent); font-weight: 600; }
