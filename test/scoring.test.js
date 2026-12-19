@@ -5,7 +5,9 @@ const path = require('node:path');
 const S = require('../js/scoring.js');
 
 const load = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8'));
-const base = { config: load('config.json'), teams: load('teams.json'), games: load('games.json') };
+// Real schedule and lines, with any real scores cleared so the scenarios below start pre-tournament.
+const base = { config: load('config.json'), teams: load('teams.json'), games: load('games.json').map(g => ({ ...g, scores: null })) };
+const realGames = load('games.json');
 const clone = x => JSON.parse(JSON.stringify(x));
 
 const entries = [
@@ -28,6 +30,7 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
 test('real data validates with no entries', () => {
   assert.deepEqual(S.validate({ ...base, entries: [] }), []);
+  assert.deepEqual(S.validate({ ...base, games: realGames, entries: load('entries.json') }), []);
 });
 
 test('pre-tournament: everyone 0 points and alive', () => {
