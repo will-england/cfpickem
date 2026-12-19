@@ -20,8 +20,8 @@
       if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
       return r.json();
     });
-    const [config, teams, games, entries] = await Promise.all(
-      ['config.json', 'teams.json', 'games.json', 'entries.json'].map(get));
+    const [config, teams, games, entries, odds] = await Promise.all(
+      ['config.json', 'teams.json', 'games.json', 'entries.json', 'odds.json'].map(get));
     const baseGames = JSON.parse(JSON.stringify(games));   // official scores, before any live ESPN data
     const data = { config, teams, games, entries };
     const issues = Scoring.validate(data);
@@ -33,7 +33,8 @@
       teamById: Object.fromEntries(teams.map(t => [t.id, t])),
       st: Scoring.standings(data),
       issues, submitted, hidden,
-      baseGames, live: {}, unofficial: [], proj: null, liveAt: null, liveSig: '',
+      baseGames, live: {}, unofficial: [], proj: null, liveAt: null, liveSig: '', eventIds: {},
+      spreadSd: (odds.pricing && odds.pricing.spreadSd) || 15,
     });
     if (locked()) for (const e of entries) if (!e.teams.length) D.issues.push(`${e.name}: no roster submitted and rosters are locked`);
     D.owners = {};
@@ -53,7 +54,9 @@
       if (watching) {
         const events = await Live.fetchEvents([...new Set(watch.map(g => Live.etDate(g.kickoff)))]);
         const m = Live.merge(D.baseGames, D.teams, events);
+        await fillLiveProb(m);
         D.liveAt = new Date();
+        Object.assign(D.eventIds, m.eventIds);
         const sig = JSON.stringify([m.finals, m.live]);
         if (sig !== D.liveSig) {
           D.liveSig = sig;
@@ -70,21 +73,46 @@
     }
     setTimeout(pollLive, watching ? 60e3 : 5 * 60e3);
   }
+  // ESPN's scoreboard sometimes leaves the live win chance out (between plays). Then use the last one
+  // it gave (up to 3 minutes old), or else the latest play in the game's play-by-play.
+  const probMemo = {};
+  async function fillLiveProb(m) {
+    const resolved = Scoring.resolveGames(m.games);
+    for (const [gid, l] of Object.entries(m.live)) {
+      if (l.prob) { probMemo[gid] = { prob: l.prob, at: Date.now() }; continue; }
+      const memo = probMemo[gid];
+      if (memo && Date.now() - memo.at < 3 * 60e3) { l.prob = memo.prob; continue; }
+      try {
+        const g = resolved.find(x => x.id === gid);
+        const data = await Live.fetchSummary(m.eventIds[gid], D.teams);
+        if (sameTeams(data, g) && data.series.length) {
+          l.prob = data.series[data.series.length - 1].prob;
+          probMemo[gid] = { prob: l.prob, at: Date.now() };
+          Object.assign(summ[gid] || (summ[gid] = {}), { data, eventId: m.eventIds[gid], at: Date.now(), error: null });
+        }
+      } catch (err) {
+        console.warn('Live win chance unavailable:', err);
+      }
+      if (!l.prob && memo) l.prob = memo.prob;
+    }
+  }
   const anyLive = () => Object.keys(D.live).length > 0 || D.unofficial.length > 0;
   const liveTime = () => D.liveAt ? D.liveAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
 
   function liveBox() {
     if (!anyLive()) return '';
     const byId = Object.fromEntries(D.st.resolved.map(g => [g.id, g]));
-    const row = (g, scores, status, cls) => {
+    const row = (g, scores, status, cls, prob) => {
       const [a, b] = g.teams;
       const lead = scores[a] === scores[b] ? null : scores[a] > scores[b] ? a : b;
       const side = id => `<span class="${lead === id ? 'lead' : ''}">${esc(D.teamById[id].name)} ${scores[id]}</span>`;
-      return `<div class="live-game"><div>${side(a)} <span class="muted">–</span> ${side(b)}</div>
-        <div class="live-status"><span class="${cls}">${esc(status)}</span></div></div>`;
+      const fav = prob ? (prob[a] >= prob[b] ? a : b) : null;
+      const chance = fav ? ` · <span class="muted">${esc(D.teamById[fav].name)} ${pctPair(prob[fav])[0]} to win</span>` : '';
+      return `<a class="live-game" href="#/game/${esc(g.id)}"><div>${side(a)} <span class="muted">–</span> ${side(b)}</div>
+        <div class="live-status"><span class="${cls}">${esc(status)}</span>${chance}<span class="live-more">Details →</span></div></a>`;
     };
     let html = `<div class="live-box"><div class="live-head"><span class="live-dot"></span>Live from ESPN<span class="muted"> · updated ${liveTime()}</span></div>`;
-    for (const [id, l] of Object.entries(D.live)) html += row(byId[id], l.scores, l.detail, 'live-clock');
+    for (const [id, l] of Object.entries(D.live)) html += row(byId[id], l.scores, l.detail, 'live-clock', l.prob);
     for (const id of D.unofficial) html += row(byId[id], byId[id].scores, 'Final (unofficial)', 'muted');
     return html + '</div>';
   }
@@ -184,9 +212,10 @@
     return `${bowl ? `<div class="bowl" title="${esc(g.venue || '')}">${esc(bowl)}</div>` : ''}<div class="game" id="${esc(g.id)}">
       ${slot(g.teams[0], 0)}${slot(g.teams[1], 1)}
       <div class="meta"><span>${line}</span><span>${ptsLabel}</span></div>
-      <div class="meta when">${D.live[g.id] ? `<span class="live-clock"><span class="live-dot"></span>${esc(D.live[g.id].detail)}</span>`
+      <div class="meta when">${D.live[g.id] ? `<span class="live-clock"><span class="live-dot"></span>${esc(D.live[g.id].detail)}${liveChance(g)}</span>`
         : D.unofficial.includes(g.id) ? '<span>Final (unofficial)</span>' : `<span>${esc(kickoffText(g))}</span>`}<span>${esc(g.tv || '')}</span></div>
       ${who ? `<div class="owners">${who}</div>` : ''}
+      ${g.teams[0] && g.teams[1] ? `<a class="game-link" href="#/game/${esc(g.id)}">Win chances &amp; points →</a>` : ''}
     </div>`;
   }
 
@@ -319,6 +348,306 @@
     }
     if (!owned.length) html += `<p class="muted">${D.hidden && D.submitted.has(r.name) ? 'Roster is in. Picks stay hidden until rosters lock.' : 'Roster not submitted yet.'}</p>`;
     return html + '</div>';
+  }
+
+  // ---------- Game page: win chances and expected points ----------
+  const summ = {};   // gameId -> { data, eventId, at, loading, error }
+
+  function normCdf(x) {   // Abramowitz-Stegun, same as tools/price.js
+    const t = 1 / (1 + 0.2316419 * Math.abs(x));
+    const d = 0.3989423 * Math.exp(-x * x / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return x > 0 ? 1 - p : p;
+  }
+
+  /** Two chances as whole percents that add to 100, with ">99%" / "<1%" while a game is still open. */
+  function pctPair(p) {
+    if (p >= 1) return ['100%', '0%'];
+    if (p <= 0) return ['0%', '100%'];
+    if (p > 0.99) return ['>99%', '<1%'];
+    if (p < 0.01) return ['<1%', '>99%'];
+    const a = Math.round(p * 100);
+    return [a + '%', (100 - a) + '%'];
+  }
+
+  function liveChance(g) {
+    const l = D.live[g.id];
+    if (!l || !l.prob) return '';
+    const fav = l.prob[g.teams[0]] >= l.prob[g.teams[1]] ? g.teams[0] : g.teams[1];
+    return ` · ${esc(D.teamById[fav].name)} ${pctPair(l.prob[fav])[0]}`;
+  }
+
+  const currentGameId = () => {
+    const m = /^#\/game\/(.+)$/.exec(location.hash);
+    return m ? decodeURIComponent(m[1]) : null;
+  };
+  const sameTeams = (data, g) => data && g.teams[0] && g.teams[1] &&
+    data.teamIds.length === 2 && g.teams.every(t => data.teamIds.includes(t));
+
+  /** Live games refresh every 30 seconds; anything else every 10 minutes; a saved final never again. */
+  function maybeLoadSummary(id) {
+    const g = D.st.resolved.find(x => x.id === id);
+    if (!g || !g.teams[0] || !g.teams[1]) return;
+    const s = summ[id];
+    if (s && s.loading) return;
+    if (s && s.at) {
+      const age = Date.now() - s.at;
+      if (g.complete && s.data && s.data.state === 'post') return;
+      const on = !g.complete && g.kickoff && Date.now() >= new Date(g.kickoff).getTime() - 30 * 60e3;
+      if (age < (on ? 30e3 : 10 * 60e3)) return;
+    }
+    loadSummary(id, g);
+  }
+
+  async function loadSummary(id, g) {
+    const s = summ[id] || (summ[id] = {});
+    s.loading = true;
+    try {
+      const ev = s.eventId || D.eventIds[id] || await Live.findEvent(g, D.teams);
+      if (!ev) throw new Error('ESPN doesn’t list this game yet.');
+      const data = await Live.fetchSummary(ev, D.teams);
+      if (!sameTeams(data, g)) throw new Error('ESPN’s game doesn’t match this matchup.');
+      s.eventId = ev;
+      s.data = data;
+      s.error = null;
+    } catch (err) {
+      s.error = err.message || String(err);
+      console.warn('Game detail unavailable:', err);
+    } finally {
+      s.loading = false;
+      s.at = Date.now();
+    }
+    if (currentGameId() === id) render(true);
+  }
+
+  /** The chart follows the line favorite (or the top-listed team when there's no line). */
+  const chartTeams = g => (g.favorite && g.teams.includes(g.favorite)
+    ? [g.favorite, g.teams.find(t => t !== g.favorite)] : [g.teams[0], g.teams[1]]);
+
+  /** Win chance for each team, and where it came from. Null when there's nothing to go on. */
+  function gameProb(g, s) {
+    const [a, b] = g.teams;
+    if (g.complete) return { p: { [g.winner]: 1, [g.loser]: 0 }, src: 'Final' };
+    if (s && s.state !== 'pre' && s.series.length) return { p: s.series[s.series.length - 1].prob, src: 'ESPN live win probability' };
+    if (D.live[g.id] && D.live[g.id].prob) return { p: D.live[g.id].prob, src: 'ESPN live win probability' };
+    if (s && s.predictor) return { p: s.predictor, src: 'ESPN Matchup Predictor (pregame)' };
+    if (g.favorite && g.spread > 0) {
+      const pf = normCdf(g.spread / D.spreadSd), dog = g.favorite === a ? b : a;
+      return { p: { [g.favorite]: pf, [dog]: 1 - pf }, src: `From the line (${D.teamById[g.favorite].name} −${g.spread})` };
+    }
+    if (g.spread === 0) return { p: { [a]: 0.5, [b]: 0.5 }, src: 'Pick’em line' };
+    return null;
+  }
+
+  function viewGame(id) {
+    const g = D.st.resolved.find(x => x.id === id);
+    const back = '<p><a href="#/bracket" class="muted">← Bracket</a></p>';
+    if (!g) return back + '<h1>Game not found</h1>';
+    const bowl = (g.label || '').split(' · ')[1];
+    let html = back + `<h1>${esc(bowl || g.label)}</h1>
+      <p class="muted game-sub">${esc(bowl ? ROUND_NAMES[g.round] : '')}${bowl ? ' · ' : ''}${esc(g.venue || '')}${g.tv ? ' · ' + esc(g.tv) : ''}</p>`;
+    const [a, b] = g.teams;
+    if (!a || !b) {
+      return html + `<p class="muted">Matchup not set yet: ${g.teams.map((t, i) => t ? esc(D.teamById[t].name) : esc(slotName(g._raw.teams[i]))).join(' vs ')}.</p>`;
+    }
+
+    const ss = summ[id] || {};
+    const s = sameTeams(ss.data, g) ? ss.data : null;
+    const lv = D.live[id];
+
+    // Score and status
+    let scores = null, status, live = false;
+    if (g.complete) { scores = g.scores; status = D.unofficial.includes(id) ? 'Final (unofficial)' : 'Final'; }
+    else if (s && s.state === 'in') { scores = s.scores; status = s.detail; live = true; }
+    else if (lv) { scores = lv.scores; status = lv.detail; live = true; }
+    else if (s && s.state === 'post') { scores = s.scores; status = 'Final (being confirmed)'; }
+    else status = kickoffText(g) || 'Time TBA';
+
+    const prob = gameProb(g, s);
+    const hasLine = !!g.favorite || g.spread === 0;
+    const base = D.config.roundPoints[g.round];
+    // With no line yet, the team with the lower win chance is treated as the likely underdog (an estimate).
+    const estDog = t => !hasLine && !!prob && prob.p[t] < 0.5;
+    const isDog = t => Scoring.isUnderdogWin(g, t) || estDog(t);
+    const winPts = t => Scoring.winPoints(g.round, isDog(t), D.config);
+    const line = g.favorite && g.spread > 0 ? `${D.teamById[g.favorite].name} −${g.spread}` : g.spread === 0 ? 'Pick’em' : 'No line yet';
+    const pa = prob ? pctPair(prob.p[a]) : null;
+
+    html += `<div class="game-board">
+      ${[a, b].map((t, i) => {
+        const lead = scores && scores[a] != null && scores[a] !== scores[b] && (scores[t] > scores[t === a ? b : a]);
+        return `<div class="gb-team ${g.complete ? (g.winner === t ? 'win' : 'lose') : ''}">
+          <div class="gb-name">${teamLabel(t)}</div>
+          <div class="gb-score ${lead ? 'lead' : ''}">${scores && scores[t] != null ? scores[t] : ''}</div>
+          <div class="gb-pct">${pa ? pa[i] : '—'}</div>
+        </div>`;
+      }).join('')}
+      ${prob ? `<div class="gb-bar" role="img" aria-label="${esc(D.teamById[a].name)} ${pa[0]}, ${esc(D.teamById[b].name)} ${pa[1]}">
+        <span style="flex-grow:${prob.p[a]};background:${esc(D.teamById[a].color)}"></span><span style="flex-grow:${prob.p[b]};background:${esc(D.teamById[b].color)}"></span></div>` : ''}
+      <div class="gb-meta">
+        <span class="${live ? 'live-clock' : ''}">${live ? '<span class="live-dot"></span>' : ''}${esc(status)}</span>
+        <span class="muted">${esc(line)} · ${pts(base)} pts${hasLine ? '' : ' (+' + pct(D.config.underdogBonusPct) + ' if the underdog wins)'}</span>
+      </div>
+      <div class="gb-src muted">Win chance: ${prob ? esc(prob.src) : 'not available yet'}${ss.loading && !s ? ' · loading ESPN…' : ''}${ss.error ? ' · ESPN: ' + esc(ss.error) : ''}</div>
+    </div>`;
+
+    // Win probability chart (drawn after render, at the container's real width)
+    const series = s && s.series.length ? s.series : null;
+    html += `<h2>Win probability</h2>`;
+    if (series) {
+      const [ca, cb] = chartTeams(g);
+      html += `<div class="wp-card"><div class="wp-title">${esc(D.teamById[ca].name)} chance to win${live ? ', live' : ''}</div>
+        <div id="wp-chart" class="wp-chart"></div>
+        ${wpTable(series, ca, cb)}</div>`;
+    } else {
+      const started = g.complete || live || (s && s.state !== 'pre') || (g.kickoff && Date.now() >= new Date(g.kickoff).getTime());
+      let msg;
+      if (!s && (ss.loading || !ss.at)) msg = 'Loading play-by-play from ESPN…';
+      else if (!started) msg = 'The chart starts at kickoff.';
+      else if (!s) msg = 'Couldn’t load play-by-play from ESPN. It will try again shortly.';
+      else msg = 'ESPN has no play-by-play win chances for this game yet.';
+      html += `<p class="muted">${msg}</p>`;
+    }
+
+    // Expected points: teams, then players
+    const note = hasLine ? '' : `<p class="muted small">No line yet. Until there is one, the team with the lower win chance is counted as the likely underdog (${pts(base * (1 + D.config.underdogBonusPct))} pts instead of ${pts(base)}), marked <span class="pill bonus">dog?</span>. Final scoring uses the real line.</p>`;
+    html += `<h2>Points at stake</h2>${note}<div class="table-wrap"><table class="gp-table">
+      <thead><tr><th>Team</th><th class="num">Win</th><th class="num">Pts if win</th><th class="num">Expected</th></tr></thead><tbody>`;
+    [a, b].forEach((t, i) => {
+      const w = winPts(t), dog = isDog(t);
+      html += `<tr><td class="team">${teamLabel(t, { noSeed: true })}</td>
+        <td class="num">${pa ? pa[i] : '—'}</td>
+        <td class="num">${pts(w)}${dog ? ` <span class="pill bonus" title="${estDog(t) ? 'Likely underdog (no line yet)' : 'Underdog on the line'}: +${pct(D.config.underdogBonusPct)}">${estDog(t) ? 'dog?' : 'dog'}</span>` : ''}</td>
+        <td class="num">${prob ? (prob.p[t] * w).toFixed(1) : '—'}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+
+    const stake = D.hidden ? [] : D.entries.filter(e => e.teams.includes(a) || e.teams.includes(b)).map(e => {
+      const ifWin = t => (e.teams.includes(t) ? winPts(t) : 0);
+      return { name: e.name, owns: [a, b].filter(t => e.teams.includes(t)), ifA: ifWin(a), ifB: ifWin(b),
+        exp: prob ? prob.p[a] * ifWin(a) + prob.p[b] * ifWin(b) : null };
+    }).sort((x, y) => (y.exp ?? 0) - (x.exp ?? 0) || x.name.localeCompare(y.name));
+    const none = D.hidden ? [] : D.entries.filter(e => e.teams.length && !e.teams.includes(a) && !e.teams.includes(b)).map(e => e.name);
+
+    html += `<h2>Players</h2>`;
+    if (D.hidden) html += '<p class="muted">Rosters stay hidden until the lock.</p>';
+    else if (!stake.length) html += '<p class="muted">Nobody owns either team.</p>';
+    else {
+      const short = t => esc(D.teamById[t].name);
+      html += `<div class="table-wrap"><table class="gp-table">
+        <thead><tr><th>Player</th><th class="num">If ${short(a)}</th><th class="num">If ${short(b)}</th><th class="num">Expected</th></tr></thead><tbody>`;
+      for (const r of stake) {
+        html += `<tr><td class="player"><a href="${playerHref(r.name)}">${esc(r.name)}</a>
+          <div class="muted small">${r.owns.map(short).join(' + ')}</div></td>
+          <td class="num ${g.complete && g.winner === a ? 'strong' : ''}">${pts(r.ifA)}</td>
+          <td class="num ${g.complete && g.winner === b ? 'strong' : ''}">${pts(r.ifB)}</td>
+          <td class="num"><strong>${r.exp == null ? '—' : r.exp.toFixed(1)}</strong></td></tr>`;
+      }
+      html += '</tbody></table></div>';
+    }
+    if (none.length) html += `<p class="muted small">No stake in this game: ${none.map(esc).join(', ')}.</p>`;
+    html += `<p class="muted small">Expected = each outcome's points times its win chance, for this game only. ${g.complete ? 'The game is over, so it equals the points earned.' : ''}</p>`;
+    return html;
+  }
+
+  /** Win chance at the end of each quarter, as the chart's table view. */
+  function wpTable(series, a, b) {
+    const rows = [];
+    for (let q = 1; q <= 4; q++) {
+      const pts_ = series.filter(p => p.period === q);
+      if (pts_.length) rows.push([`End of Q${q}`, pts_[pts_.length - 1]]);
+    }
+    const ot = series.filter(p => p.period > 4);
+    if (ot.length) rows.push(['Overtime', ot[ot.length - 1]]);
+    if (!rows.length) return '';
+    return `<details class="wp-table"><summary>Show as table</summary><table><thead><tr><th></th>
+      <th class="num">${esc(D.teamById[a].name)}</th><th class="num">${esc(D.teamById[b].name)}</th></tr></thead><tbody>
+      ${rows.map(([label, p]) => { const pp = pctPair(p.prob[a]); return `<tr><td>${label}</td><td class="num">${pp[0]}</td><td class="num">${pp[1]}</td></tr>`; }).join('')}
+      </tbody></table></details>`;
+  }
+
+  /** SVG line of team A's chance over game time, with a crosshair tooltip (mouse, touch and arrow keys). */
+  function drawWinChart() {
+    const box = document.getElementById('wp-chart');
+    const id = currentGameId();
+    const g = id && D.st.resolved.find(x => x.id === id);
+    const s = g && summ[id] && sameTeams(summ[id].data, g) ? summ[id].data : null;
+    if (!box || !s || !s.series.length) return;
+    const series = s.series, [a, b] = chartTeams(g);
+    const NS = 'http://www.w3.org/2000/svg';
+    const W = Math.max(280, box.clientWidth), H = 220, m = { l: 40, r: 44, t: 10, b: 26 };
+    const xMax = Math.max(3600, series[series.length - 1].x);
+    const X = x => m.l + (x / xMax) * (W - m.l - m.r), Y = p => m.t + (1 - p) * (H - m.t - m.b);
+    const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+    box.textContent = '';
+    const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: 'wp-svg', tabindex: '0', role: 'img',
+      'aria-label': `${D.teamById[a].name} win probability over the game. Use left and right arrow keys to step through plays.` }, box);
+    // Grid: 0/50/100% and quarter lines
+    for (const p of [0, 0.5, 1]) {
+      el('line', { x1: m.l, x2: W - m.r, y1: Y(p), y2: Y(p), class: p === 0.5 ? 'wp-mid' : 'wp-grid' }, svg);
+      el('text', { x: m.l - 6, y: Y(p) + 4, 'text-anchor': 'end', class: 'wp-axis' }, svg).textContent = Math.round(p * 100) + '%';
+    }
+    for (let q = 1; q <= 4; q++) {
+      if (q > 1) el('line', { x1: X((q - 1) * 900), x2: X((q - 1) * 900), y1: m.t, y2: H - m.b, class: 'wp-grid' }, svg);
+      el('text', { x: X((q - 0.5) * 900), y: H - 8, 'text-anchor': 'middle', class: 'wp-axis' }, svg).textContent = 'Q' + q;
+    }
+    if (xMax > 3600) {
+      el('line', { x1: X(3600), x2: X(3600), y1: m.t, y2: H - m.b, class: 'wp-grid' }, svg);
+      el('text', { x: X((3600 + xMax) / 2), y: H - 8, 'text-anchor': 'middle', class: 'wp-axis' }, svg).textContent = 'OT';
+    }
+    // The line
+    el('path', { d: series.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.prob[a]).toFixed(1)}`).join(''), class: 'wp-line' }, svg);
+    const last = series[series.length - 1];
+    el('circle', { cx: X(last.x), cy: Y(last.prob[a]), r: 4, class: 'wp-end' }, svg);
+    el('text', { x: X(last.x) + 7, y: Y(last.prob[a]) + 4, class: 'wp-endlabel' }, svg).textContent = pctPair(last.prob[a])[0];
+
+    // Hover layer
+    const cross = el('line', { y1: m.t, y2: H - m.b, class: 'wp-cross', visibility: 'hidden' }, svg);
+    const dot = el('circle', { r: 4, class: 'wp-end', visibility: 'hidden' }, svg);
+    const tip = document.createElement('div');
+    tip.className = 'wp-tip';
+    tip.hidden = true;
+    box.appendChild(tip);
+    const nearest = px => {
+      const x = ((px - m.l) / (W - m.l - m.r)) * xMax;
+      let lo = 0, hi = series.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (series[mid].x < x) lo = mid + 1; else hi = mid; }
+      if (lo > 0 && Math.abs(series[lo - 1].x - x) <= Math.abs(series[lo].x - x)) lo--;
+      while (lo + 1 < series.length && series[lo + 1].x === series[lo].x) lo++;   // last play at that moment
+      return lo;
+    };
+    let cur = series.length - 1;
+    const show = i => {
+      cur = i;
+      const p = series[i], cx = X(p.x), cy = Y(p.prob[a]);
+      for (const n of [cross]) { n.setAttribute('x1', cx); n.setAttribute('x2', cx); n.setAttribute('visibility', 'visible'); }
+      dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('visibility', 'visible');
+      const pp = pctPair(p.prob[a]);
+      tip.textContent = '';
+      const when = p.period ? (p.period > 4 ? 'OT' : 'Q' + p.period) + (p.clock && p.period <= 4 ? ' ' + p.clock : '') : 'Kickoff';
+      const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; tip.appendChild(d); return d; };
+      add('wp-tip-when', when);
+      add('wp-tip-row', `${pp[0]}  ${D.teamById[a].name}`);
+      add('wp-tip-row', `${pp[1]}  ${D.teamById[b].name}`);
+      if (p.text) add('wp-tip-play', p.text.length > 140 ? p.text.slice(0, 137) + '…' : p.text);
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, cx - tw / 2), W - tw) + 'px';
+      tip.style.top = (H + 4) + 'px';
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    const pointer = e => { const r = svg.getBoundingClientRect(); show(nearest(e.clientX - r.left)); };
+    svg.addEventListener('pointermove', pointer);
+    svg.addEventListener('pointerdown', pointer);
+    svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+    svg.addEventListener('focus', () => show(cur));
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { show(Math.max(0, cur - 1)); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { show(Math.min(series.length - 1, cur + 1)); e.preventDefault(); }
+      else if (e.key === 'Escape') { hide(); svg.blur(); }
+    });
   }
 
   function viewRules() {
@@ -492,7 +821,7 @@
     const keepX = oldTrack ? oldTrack.scrollLeft : null, keepY = window.scrollY;
     const parts = location.hash.replace(/^#\/?/, '').split('/');
     const route = parts[0] || '';
-    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.route === route));
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.route === (route === 'game' ? 'bracket' : route)));
     let html;
     switch (route) {
       case 'bracket': html = viewBracket(); break;
@@ -501,10 +830,12 @@
       case 'rules': html = viewRules(); break;
       case 'build': html = viewBuild(); break;
       case 'player': html = viewPlayer(decodeURIComponent(parts.slice(1).join('/'))); break;
+      case 'game': html = viewGame(decodeURIComponent(parts[1] || '')); break;
       default: html = viewStandings();
     }
     $app.innerHTML = html;
     if (route === 'bracket') setupBracketSwipe();
+    if (route === 'game') { drawWinChart(); maybeLoadSummary(decodeURIComponent(parts[1] || '')); }
     if (!keep) { window.scrollTo(0, 0); return; }
     window.scrollTo(0, keepY);
     const track = $app.querySelector('.bracket');
@@ -562,6 +893,9 @@
     render();
     window.addEventListener('hashchange', () => render());
     pollLive();
+    setInterval(() => { const id = currentGameId(); if (id) maybeLoadSummary(id); }, 15e3);
+    let resizeT;
+    window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (currentGameId()) drawWinChart(); }, 150); });
   }).catch(err => {
     $app.innerHTML = `<div class="empty"><strong>Couldn’t load data.</strong><p class="muted">${esc(err.message)}</p>
       <p class="muted">If you opened index.html straight from disk, serve the folder instead, e.g. <code>npx serve</code>.</p></div>`;
