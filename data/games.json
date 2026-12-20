@@ -1,5 +1,5 @@
 [
-  {"id":"R1-A","round":"R1","label":"First Round","kickoff":"2026-12-19T20:30:00Z","venue":"DKR-Texas Memorial Stadium","teams":["bsu","tex"],"tv":"TNT","favorite":"tex","spread":17.5,"scores":null},
+  {"id":"R1-A","round":"R1","label":"First Round","kickoff":"2026-12-19T20:30:00Z","venue":"DKR-Texas Memorial Stadium","teams":["bsu","tex"],"tv":"TNT","favorite":"tex","spread":17.5,"scores":{"tex":44,"bsu":18}},
   {"id":"R1-B","round":"R1","label":"First Round","kickoff":"2026-12-19T01:00:00Z","venue":"LaVell Edwards Stadium","teams":["ind","byu"],"tv":"ESPN","favorite":"byu","spread":1.5,"scores":{"byu":31,"ind":21}},
   {"id":"R1-C","round":"R1","label":"First Round","kickoff":"2026-12-19T17:00:00Z","venue":"Neyland Stadium","teams":["iowa","tenn"],"tv":"ABC/ESPN","favorite":"tenn","spread":3.5,"scores":{"iowa":25,"tenn":24}},
   {"id":"R1-D","round":"R1","label":"First Round","kickoff":"2026-12-20T00:30:00Z","venue":"Hard Rock Stadium","teams":["ttu","mia"],"tv":"TNT","favorite":"mia","spread":8.5,"scores":null},
