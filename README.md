@@ -15,6 +15,7 @@ A salary-cap pool for the 12-team College Football Playoff. It's a static site f
 | `odds.json` | Futures odds per team (reach semi / final / win title) plus pricing settings: field total, minimum price |
 | `entries.json` | `{ "name": "Pat", "teams": ["uga", "tex"], "tiebreaker": 51 }` |
 | `games.json` | Per game: `favorite` (team id) + `spread` (positive number, or `0` for a pick'em), and `scores` like `{ "tex": 31, "bsu": 17 }` |
+| `ratings.json` | Team ratings for the What-if page. Gap between two teams = projected line for games with no line yet. Refit after new lines or title odds: `node tools/ratings.js '{"uga":"+100",...}' --date 2026-12-20 --write` (or with no odds, to refit from the saved ones) |
 
 Teams in later-round games fill in automatically from `{"winnerOf": "..."}`, so you only enter scores and lines. Keep the game order: the order follows the bracket path, and feeder games come first.
 

@@ -133,4 +133,60 @@ test('pending roster (no teams yet) is not a data problem', () => {
   assert.equal(S.standings({ ...base, entries: pending }).rows[0].points, 0);
 });
 
+// ---------- What-if model (js/sim.js), on the real games, rosters and ratings ----------
+const Sim = require('../js/sim.js');
+const realEntries = load('entries.json');
+const ratingsFile = load('ratings.json');
+const realRes = Sim.resolve(realGames);
+const simOpts = picks => ({ resolved: realRes, config: base.config, ratings: ratingsFile.ratings, sd: ratingsFile.spreadSd, picks });
+
+test('ratings keep every real line exactly', () => {
+  const R = ratingsFile.ratings;
+  for (const g of realRes) {
+    if (g.complete || !g.teams[0] || !g.teams[1] || !(g.spread > 0)) continue;
+    const dog = g.teams.find(t => t !== g.favorite);
+    assert.ok(R[g.favorite] != null && R[dog] != null, `${g.id}: missing rating`);
+    assert.equal(Math.round((R[g.favorite] - R[dog]) * 10) / 10, g.spread, `${g.id}: rating gap`);
+  }
+});
+
+test('what-if: chances sum to 1 for any picks', () => {
+  const ids = realRes.filter(g => !g.complete).map(g => g.id);
+  let seed = 7;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let k = 0; k < 500; k++) {
+    let picks = {};
+    for (let j = 0; j < 4; j++) {
+      const id = ids[rnd(ids.length)];
+      const poss = Sim.possibleTeams(realRes, picks)[id].flat().filter(Boolean);
+      picks = rnd(5) === 0 ? Sim.clearPick(realRes, picks, id) : Sim.applyPick(realRes, picks, id, poss[rnd(poss.length)]);
+    }
+    let sum = 0;
+    Sim.enumerate(simOpts(picks), w => { sum += w; });
+    assert.ok(Math.abs(sum - 1) < 1e-9, `weights sum to ${sum} for ${JSON.stringify(picks)}`);
+  }
+});
+
+test('what-if: picking a champion picks its earlier wins; clearing undoes later ones', () => {
+  const p = Sim.applyPick(realRes, {}, 'F', 'uga');
+  assert.deepEqual(p, { F: 'uga', 'SF-1': 'uga', 'QF-1': 'uga' });
+  assert.deepEqual(Sim.applyPick(realRes, p, 'QF-1', 'byu'), { 'QF-1': 'byu' });
+  assert.deepEqual(Sim.clearPick(realRes, p, 'SF-1'), { 'QF-1': 'uga' });
+});
+
+test('what-if: all favorites, Georgia over Notre Dame gives the hand-checked totals', () => {
+  let picks = {};
+  for (const [id, t] of [['QF-4', 'tex'], ['QF-1', 'uga'], ['QF-3', 'nd'], ['QF-2', 'mia'], ['SF-1', 'uga'], ['SF-2', 'nd'], ['F', 'uga']])
+    picks = Sim.applyPick(realRes, picks, id, t);
+  const now = Object.fromEntries(S.standings({ ...base, games: realGames, entries: realEntries }).rows.map(r => [r.name, r.points]));
+  let leaves = 0, totals;
+  Sim.enumerate(simOpts(picks), (w, full, teamPts) => {
+    leaves++;
+    totals = Object.fromEntries(realEntries.map(e => [e.name, now[e.name] + e.teams.reduce((s, t) => s + (teamPts[t] || 0), 0)]));
+  });
+  assert.equal(leaves, 1);
+  // QF favorites 4 each; SF: Georgia 6 (fav), Notre Dame 6 (fav vs Miami); F: Georgia 10 (fav).
+  assert.deepEqual(totals, { Will: 14, Trey: 6, Matt: 11, John: 26, Chas: 12, Craig: 10, Zac: 16 });
+});
+
 console.log(`\n${passed} tests passed`);

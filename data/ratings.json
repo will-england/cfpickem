@@ -1,0 +1,25 @@
+{
+  "_about": "Team ratings in points for the What-if page. Gap between two teams = projected line. Made by tools/ratings.js from titleOdds and the real lines in games.json.",
+  "asOf": "2026-12-20",
+  "spreadSd": 15,
+  "titleOdds": {
+    "uga": "+100",
+    "nd": "+320",
+    "tex": "+700",
+    "mia": "+1200",
+    "utah": "+1700",
+    "wake": "+1900",
+    "iowa": "+2500",
+    "byu": "+4500"
+  },
+  "ratings": {
+    "tex": 9,
+    "wake": 5.5,
+    "byu": 0,
+    "uga": 17.5,
+    "iowa": 1.5,
+    "nd": 12,
+    "mia": 6,
+    "utah": 4.5
+  }
+}

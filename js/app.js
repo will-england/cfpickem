@@ -22,6 +22,7 @@
     });
     const [config, teams, games, entries, odds] = await Promise.all(
       ['config.json', 'teams.json', 'games.json', 'entries.json', 'odds.json'].map(get));
+    const ratings = await fetch('data/ratings.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
     const baseGames = JSON.parse(JSON.stringify(games));   // official scores, before any live ESPN data
     const data = { config, teams, games, entries };
     const issues = Scoring.validate(data);
@@ -34,7 +35,7 @@
       st: Scoring.standings(data),
       issues, submitted, hidden,
       baseGames, live: {}, unofficial: [], proj: null, liveAt: null, liveSig: '', eventIds: {},
-      spreadSd: (odds.pricing && odds.pricing.spreadSd) || 15,
+      spreadSd: (odds.pricing && odds.pricing.spreadSd) || 15, ratings,
     });
     if (locked()) for (const e of entries) if (!e.teams.length) D.issues.push(`${e.name}: no roster submitted and rosters are locked`);
     D.owners = {};
@@ -650,6 +651,133 @@
     });
   }
 
+  // ---------- What-if: pick winners, see who wins the pool ----------
+  const WHATIF_KEY = 'cfpickem-whatif-v1';
+  let wiPicks = null;
+  function loadWhatIf() {
+    if (wiPicks) return;
+    try { wiPicks = JSON.parse(localStorage.getItem(WHATIF_KEY) || '{}') || {}; } catch { wiPicks = {}; }
+    wiPicks = Sim.prune(D.st.resolved, wiPicks);
+  }
+  function saveWhatIf() { try { localStorage.setItem(WHATIF_KEY, JSON.stringify(wiPicks)); } catch { /* private mode */ } }
+
+  /** Every outcome consistent with the picks: per-player expected points, range, chance of 1st; per-game win chances. */
+  function whatIfResult(picks) {
+    const resolved = D.st.resolved;
+    const R = D.ratings.ratings, sd = D.ratings.spreadSd || D.spreadSd;
+    const live = {};
+    for (const [id, l] of Object.entries(D.live)) if (l.prob) live[id] = l.prob;
+    const players = D.entries.filter(e => e.teams.length);
+    const now = Object.fromEntries(D.st.rows.map(r => [r.name, r.points]));
+    const stats = Object.fromEntries(players.map(e => [e.name, { exp: 0, first: 0, outright: 0, min: Infinity, max: -Infinity }]));
+    const gameWin = {};
+    let chance = 0;
+    Sim.enumerate({ resolved, config: D.config, ratings: R, sd, picks, live }, (w, full, teamPts, winners) => {
+      chance += full;
+      const tot = {};
+      for (const e of players) tot[e.name] = now[e.name] + e.teams.reduce((s, t) => s + (teamPts[t] || 0), 0);
+      const top = Math.max(...Object.values(tot));
+      const leaders = players.filter(e => tot[e.name] === top);
+      for (const e of players) {
+        const s = stats[e.name], v = tot[e.name];
+        s.exp += w * v; s.min = Math.min(s.min, v); s.max = Math.max(s.max, v);
+        if (v === top) { s.first += w / leaders.length; if (leaders.length === 1) s.outright += w; }
+      }
+      for (const [gid, t] of Object.entries(winners)) {
+        const gw = gameWin[gid] || (gameWin[gid] = {});
+        gw[t] = (gw[t] || 0) + w;
+      }
+    });
+    return { stats, gameWin, chance, now };
+  }
+
+  function viewWhatIf() {
+    let html = '<h1>What-if</h1>';
+    if (D.hidden) return html + '<p class="muted">Rosters stay hidden until the lock.</p>';
+    if (!D.ratings) return html + '<p class="muted">Projections aren’t set up yet.</p>';
+    const resolved = D.st.resolved;
+    const remaining = resolved.filter(g => !g.complete);
+    if (!remaining.length) return html + '<p class="muted">Every game is final. See the <a href="#/">standings</a>.</p>';
+    loadWhatIf();
+    wiPicks = Sim.prune(resolved, wiPicks);   // a game may have finished since
+    const possible = Sim.possibleTeams(resolved, wiPicks);
+    const missing = [...new Set(remaining.flatMap(g => possible[g.id].flat()))].filter(t => t && D.ratings.ratings[t] == null);
+    const res = whatIfResult(wiPicks);
+    const picked = remaining.filter(g => wiPicks[g.id]).length;
+    const allPicked = picked === remaining.length;
+
+    html += `<p class="muted">Tap a winner for any game left. Games you leave open use projected odds. Picking a team deep in the bracket also picks its earlier wins.</p>
+      <div class="wi-bar">
+        <div><strong>${picked} of ${remaining.length}</strong> games picked${picked ? ` · chance this happens: <strong>${pctSmall(res.chance)}</strong>` : ''}</div>
+        <button type="button" class="btn ghost" id="wi-reset" ${picked ? '' : 'disabled'}>Clear picks</button>
+      </div>`;
+    if (missing.length) html += `<p class="lockmsg">No rating yet for ${missing.map(t => esc(D.teamById[t].name)).join(', ')}, so their projected games are treated as coin flips.</p>`;
+
+    // Standings under these picks
+    const rows = Object.entries(res.stats).map(([name, s]) => ({ name, ...s })).sort((a, b) => b.first - a.first || b.exp - a.exp || a.name.localeCompare(b.name));
+    html += `<div class="table-wrap"><table class="wi-table">
+      <thead><tr><th>Player</th><th class="num">Now</th><th class="num">${allPicked ? 'Final' : 'Expected'}</th>${allPicked ? '' : '<th class="num hide-sm">Range</th>'}<th class="wi-win">${allPicked ? 'Result' : 'Chance of 1st'}</th></tr></thead><tbody>`;
+    for (const r of rows) {
+      const result = allPicked ? (r.first === 1 ? '<strong>1st</strong>' : r.first > 0 ? `<strong>Tied 1st</strong> <span class="muted">(tiebreaker)</span>` : '—') :
+        `<span class="wi-pbar"><span style="width:${(r.first * 100).toFixed(1)}%"></span></span><span class="wi-pct">${pctSmall(r.first)}</span>`;
+      html += `<tr><td class="player"><a href="${playerHref(r.name)}">${esc(r.name)}</a></td>
+        <td class="num muted">${pts(res.now[r.name])}</td>
+        <td class="num"><strong>${allPicked ? pts(r.max) : r.exp.toFixed(1)}</strong></td>
+        ${allPicked ? '' : `<td class="num hide-sm muted">${pts(r.min)}–${pts(r.max)}</td>`}
+        <td class="wi-win">${result}</td></tr>`;
+    }
+    html += `</tbody></table></div>
+      <p class="muted small">Chance of 1st splits ties evenly, since the tiebreaker (title game total) can’t be projected. Lines not set yet are projected from team ratings${D.ratings.asOf ? ` (title odds as of ${esc(D.ratings.asOf)})` : ''}; real lines are used once they’re in.</p>`;
+
+    // Games
+    for (const rd of Scoring.ROUND_ORDER) {
+      const gs = remaining.filter(g => g.round === rd);
+      if (!gs.length) continue;
+      html += `<h2>${ROUND_NAMES[rd]}</h2><div class="wi-games">`;
+      for (const g of gs) html += whatIfGame(g, possible[g.id], res.gameWin[g.id] || {});
+      html += '</div>';
+    }
+    return html;
+  }
+
+  const pctSmall = p => p >= 1 ? '100%' : p <= 0 ? '0%' : p > 0.995 ? '>99%' : p < 0.005 ? '<1%' : Math.round(p * 100) + '%';
+
+  function whatIfGame(g, slots, win) {
+    const R = D.ratings.ratings;
+    const bowl = (g.label || '').split(' · ')[1] || g.label;
+    const pick = wiPicks[g.id];
+    const set = slots.map(s => s.filter(Boolean));
+    const known = set[0].length === 1 && set[1].length === 1;
+    let line = 'Line depends on who gets there';
+    let ptsFor = () => null;
+    if (known) {
+      const [a, b] = [set[0][0], set[1][0]];
+      const l = Sim.lineFor(g, a, b, R);
+      line = !l ? 'No line' : !l.favorite ? 'Pick’em' : `${l.projected ? 'Projected: ' : ''}${esc(D.teamById[l.favorite].name)} −${l.spread}`;
+      ptsFor = t => Scoring.winPoints(g.round, !!(l && l.favorite && l.spread > 0 && t !== l.favorite), D.config);
+    }
+    const lv = D.live[g.id];
+    const btn = t => {
+      const p = win[t] || 0, w = ptsFor(t);
+      return `<button type="button" class="wi-team ${pick === t ? 'on' : ''}" data-wi-game="${esc(g.id)}" data-wi-team="${esc(t)}" aria-pressed="${pick === t}">
+        <span class="wi-name">${teamLabel(t, { noSeed: true })}${lv && lv.scores[t] != null ? ` <span class="muted">${lv.scores[t]}</span>` : ''}</span>
+        <span class="wi-meta">${pick === t ? 'Picked' : pctSmall(p)}${w != null ? ` · ${pts(w)} pts` : ''}</span></button>`;
+    };
+    return `<div class="wi-game"><div class="wi-head"><span>${esc(bowl)}</span><span class="muted">${lv ? `<span class="live-clock"><span class="live-dot"></span>${esc(lv.detail)}</span>` : esc(line)}</span></div>
+      ${set.map((s, i) => `<div class="wi-slot">${s.length ? s.map(btn).join('') : `<span class="muted">${esc(slotName(g._raw.teams[i]))}</span>`}</div>`).join('<div class="wi-vs">vs</div>')}
+    </div>`;
+  }
+
+  $app.addEventListener('click', e => {
+    const b = e.target.closest('[data-wi-game]');
+    if (b) {
+      const id = b.dataset.wiGame, t = b.dataset.wiTeam;
+      wiPicks = wiPicks[id] === t ? Sim.clearPick(D.st.resolved, wiPicks, id) : Sim.applyPick(D.st.resolved, wiPicks, id, t);
+      saveWhatIf(); render(true); return;
+    }
+    if (e.target.closest('#wi-reset')) { wiPicks = {}; saveWhatIf(); render(true); }
+  });
+
   function viewRules() {
     const c = D.config;
     const rp = c.roundPoints;
@@ -831,6 +959,7 @@
       case 'build': html = viewBuild(); break;
       case 'player': html = viewPlayer(decodeURIComponent(parts.slice(1).join('/'))); break;
       case 'game': html = viewGame(decodeURIComponent(parts[1] || '')); break;
+      case 'whatif': html = viewWhatIf(); break;
       default: html = viewStandings();
     }
     $app.innerHTML = html;
